@@ -1,0 +1,9 @@
+export { default as AdminDashboard } from './pages/AdminDashboard';
+export { default as ProductsPage } from './pages/ProductsPage';
+export { default as OrdersPage } from './pages/OrdersPage';
+export { default as UsersPage } from './pages/UsersPage';
+export { default as BulkUploadPage } from './pages/BulkUploadPage';
+export { default as CouponsPage } from './pages/CouponsPage';
+export { default as ThemesPage } from './pages/ThemesPage';
+export { default as AdminLoginPage } from './pages/AdminLoginPage';
+export { default as DocsPage } from './pages/DocsPage';

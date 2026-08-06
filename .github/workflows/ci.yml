@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  frontend:
+    name: Frontend — lint & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  backend:
+    name: Backend — syntax check & live smoke tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax-check every live Lambda handler
+        run: |
+          for f in src/lambda/*.js src/lambda/domain/*.js; do
+            node --check "$f" || exit 1
+          done
+      # Hits the real deployed demo-account API over plain HTTP — no AWS
+      # credentials needed, just network access. Creates and cleans up its
+      # own throwaway test accounts; never touches real customer/product
+      # data. See tests/live-smoke.test.js for why this is integration-
+      # style rather than mocked: every regression this project has
+      # actually hit was only ever caught by testing the real contract.
+      - run: npm test
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+
+  infrastructure:
+    name: Infrastructure — typecheck & synth
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infrastructure
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: infrastructure/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx cdk synth

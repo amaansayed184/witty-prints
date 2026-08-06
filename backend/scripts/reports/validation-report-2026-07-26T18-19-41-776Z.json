@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-07-26T18:19:41.777Z",
+  "table": "wittyprints-main",
+  "totalProducts": 448,
+  "totalIssues": 0,
+  "breakdown": {
+    "bakrid > onesie": 28,
+    "bakrid > romper": 28,
+    "bakrid > sleep-suit": 28,
+    "bakrid > tshirt": 28,
+    "mothers-day > onesie": 28,
+    "mothers-day > romper": 28,
+    "mothers-day > sleep-suit": 28,
+    "mothers-day > tshirt": 28,
+    "ramadan > onesie": 28,
+    "ramadan > romper": 28,
+    "ramadan > sleep-suit": 28,
+    "ramadan > tshirt": 28,
+    "relationship > onesie": 28,
+    "relationship > romper": 28,
+    "relationship > sleep-suit": 28,
+    "relationship > tshirt": 28
+  },
+  "urlCheckResults": {
+    "sampled": 40,
+    "totalImageUrls": 2688,
+    "broken": 0
+  },
+  "issues": []
+}

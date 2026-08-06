@@ -1,0 +1,116 @@
+/**
+ * skuGenerator.js — canonical SKU/slug/festival/category identity for every
+ * product in the rebuilt catalog.
+ *
+ * Deliberately does NOT read the SKU column some CSVs already have (12 of
+ * 16 do; Ramadan's 4 don't at all). Every SKU is regenerated uniformly from
+ * (festival folder, category folder, numeric parent ID, color) instead —
+ * confirmed against the real data that this reproduces the existing SKUs
+ * exactly (e.g. RELATIONSHIP-ONESIE-2000-SKY-BLUE, BAKRAEID-TSHIRT-2000)
+ * while also fixing the one inconsistency found (bakra eid's sleepsuit CSV
+ * has "BAKRAEID-SLEEP SUIT-2000" — a literal space in the SKU). One code
+ * path for all four festivals is simpler than special-casing Ramadan.
+ */
+
+// Festival folder (as it exists in content/) -> { skuPrefix, slug, name,
+// imageOrder }. slug is chosen to match frontend/src/modules/productListing/
+// ProductListingPage.jsx's existing FESTIVAL_SLUGS set where it already
+// anticipates these festivals (bakrid, ramadan, mothers-day), so festival
+// pages/routing work without further frontend changes.
+//
+// imageOrder matches the two original WordPress bulk-upload scripts this
+// catalog's photography was shot/organized around:
+//   'main-first' — upload_images_only (1).py: main, S3, S2, S1 (main is the
+//     featured/thumbnail shot) — used for Bakra Eid and Ramadan Eid.
+//   's1-first'   — upload_images_reordered.py: S1, main, S2, S3 (the S1
+//     angle is the featured/thumbnail shot instead) — used for Relationship
+//     and Mother's Day. Confirmed by the client which festival used which
+//     script; this determines both gallery order and which photo becomes
+//     each color's featuredImage/thumbnail.
+const FESTIVALS = {
+  'relationship': { skuPrefix: 'RELATIONSHIP', slug: 'relationship', name: 'Relationship', imageOrder: 's1-first' },
+  'bakra eid': { skuPrefix: 'BAKRAEID', slug: 'bakrid', name: 'Bakra Eid', imageOrder: 'main-first' },
+  'ramadan eid': { skuPrefix: 'RAMADANEID', slug: 'ramadan', name: 'Ramadan Eid', imageOrder: 'main-first' },
+  'Mothers Day': { skuPrefix: 'MOTHERSDAY', slug: 'mothers-day', name: "Mother's Day", imageOrder: 's1-first' },
+};
+
+// Category folder -> { skuPrefix, slug (matches the existing admin-panel /
+// storefront convention — 'sleep-suit' is hyphenated, the others aren't),
+// name, colorAllowlist (per Phase 4 spec: "do not generate colors that
+// don't exist" — null means no restriction).
+const CATEGORIES = {
+  'onesie': { skuPrefix: 'ONESIE', slug: 'onesie', name: 'Onesie', colorAllowlist: null },
+  'romper': { skuPrefix: 'ROMPER', slug: 'romper', name: 'Romper', colorAllowlist: null },
+  'sleepsuit': { skuPrefix: 'SLEEPSUIT', slug: 'sleep-suit', name: 'Sleep Suit', colorAllowlist: null, excludeColors: ['black'] },
+  'tshirt': { skuPrefix: 'TSHIRT', slug: 'tshirt', name: 'T-Shirt', colorAllowlist: ['white', 'black'] },
+};
+
+function festivalMeta(festivalFolder) {
+  const meta = FESTIVALS[festivalFolder];
+  if (!meta) throw new Error(`Unknown festival folder: "${festivalFolder}" — add it to skuGenerator.js FESTIVALS`);
+  return meta;
+}
+
+function categoryMeta(categoryFolder) {
+  const meta = CATEGORIES[categoryFolder];
+  if (!meta) throw new Error(`Unknown category folder: "${categoryFolder}" — add it to skuGenerator.js CATEGORIES`);
+  return meta;
+}
+
+// Reverse lookup: deployed category SLUG (e.g. 'sleep-suit', what's
+// actually stored on a live product record) -> category META. Needed by
+// anything reading already-imported data (e.g. validate-catalog.js), which
+// only ever has the slug on hand, not the original content/ folder name.
+function categoryMetaBySlug(categorySlug) {
+  const meta = Object.values(CATEGORIES).find(c => c.slug === categorySlug);
+  if (!meta) throw new Error(`Unknown category slug: "${categorySlug}"`);
+  return meta;
+}
+
+// "Sky Blue" -> "SKY-BLUE" (SKU segment); matches the real precedent found
+// in the existing relationship-onesie CSV (RELATIONSHIP-ONESIE-2000-SKY-BLUE).
+function colorSkuSegment(color) {
+  return String(color).trim().toUpperCase().replace(/\s+/g, '-');
+}
+
+// "Sky Blue" -> "sky-blue" (URL/DB slug form) — same normalization used
+// throughout the existing backend (colorSlug in reseed-relationship-category.js).
+function colorSlug(color) {
+  return String(color).trim().toLowerCase().replace(/\s+/g, '-');
+}
+
+function buildProductSku(festivalFolder, categoryFolder, parentId) {
+  const fest = festivalMeta(festivalFolder);
+  const cat = categoryMeta(categoryFolder);
+  return `${fest.skuPrefix}-${cat.skuPrefix}-${parentId}`;
+}
+
+function buildVariantSku(productSku, color) {
+  return `${productSku}-${colorSkuSegment(color)}`;
+}
+
+// Is this color allowed for this category? (Phase 4 spec: Sleepsuit =
+// everything except Black; T-Shirt = White/Black only; Onesie/Romper = all.)
+function isColorAllowed(categoryFolder, color) {
+  return colorAllowedForMeta(categoryMeta(categoryFolder), color);
+}
+
+// Same check, but keyed by the deployed category slug — see categoryMetaBySlug.
+function isColorAllowedForSlug(categorySlug, color) {
+  return colorAllowedForMeta(categoryMetaBySlug(categorySlug), color);
+}
+
+function colorAllowedForMeta(cat, color) {
+  const c = String(color).trim().toLowerCase();
+  if (cat.colorAllowlist && !cat.colorAllowlist.includes(c)) return false;
+  if (cat.excludeColors && cat.excludeColors.includes(c)) return false;
+  return true;
+}
+
+module.exports = {
+  FESTIVALS, CATEGORIES,
+  festivalMeta, categoryMeta, categoryMetaBySlug,
+  colorSkuSegment, colorSlug,
+  buildProductSku, buildVariantSku,
+  isColorAllowed, isColorAllowedForSlug,
+};

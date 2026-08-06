@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-07-26T18:21:10.825Z",
+  "table": "main",
+  "totalProducts": 4,
+  "totalIssues": 25,
+  "breakdown": {
+    "relationship > onesie": 2,
+    "relationship > sleep-suit": 1,
+    "relationship > romper": 1
+  },
+  "urlCheckResults": null,
+  "issues": [
+    {
+      "sku": "RELATIONSHIP-ONESIE-2000",
+      "issue": "slug \"relationship-onesie-2000-dup\" does not match sku.toLowerCase() \"relationship-onesie-2000\""
+    },
+    {
+      "sku": "RELATIONSHIP-SLEEPSUIT-2001",
+      "issue": "Color \"Black\" is not allowed for category \"sleep-suit\" (Phase 4 color rules)"
+    },
+    {
+      "sku": "RELATIONSHIP-ROMPER-2002",
+      "issue": "salePrice (900) > basePrice (500)"
+    },
+    {
+      "sku": "RELATIONSHIP-ROMPER-2002",
+      "issue": "sizes[] does not match the canonical size list: [XS, S, M]"
+    },
+    {
+      "sku": "RELATIONSHIP-ROMPER-2002",
+      "issue": "featuredImage still points at old WordPress host: https://festival.wittyprints.in/old-image.jpg"
+    },
+    {
+      "sku": "RELATIONSHIP-ROMPER-2002",
+      "issue": "Image URL still points at old WordPress host: https://festival.wittyprints.in/old-image.jpg"
+    },
+    {
+      "sku": "RELATIONSHIP-ROMPER-2002",
+      "issue": "Missing sizeChart"
+    },
+    {
+      "sku": "RELATIONSHIP-ONESIE-2000",
+      "issue": "Duplicate SKU appears 2 times"
+    },
+    {
+      "sku": "relationship > onesie",
+      "issue": "Expected 28 products, found 2"
+    },
+    {
+      "sku": "relationship > romper",
+      "issue": "Expected 28 products, found 1"
+    },
+    {
+      "sku": "relationship > sleep-suit",
+      "issue": "Expected 28 products, found 1"
+    },
+    {
+      "sku": "relationship > tshirt",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "bakrid > onesie",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "bakrid > romper",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "bakrid > sleep-suit",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "bakrid > tshirt",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "ramadan > onesie",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "ramadan > romper",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "ramadan > sleep-suit",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "ramadan > tshirt",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "mothers-day > onesie",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "mothers-day > romper",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "mothers-day > sleep-suit",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "mothers-day > tshirt",
+      "issue": "Expected 28 products, found 0"
+    },
+    {
+      "sku": "RELATIONSHIP-ROMPER-2002",
+      "issue": "Declared color \"white\" has no matching VARIANT# item"
+    }
+  ]
+}
