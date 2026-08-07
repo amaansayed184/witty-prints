@@ -51,6 +51,22 @@ function festivalMeta(festivalFolder) {
   return meta;
 }
 
+// Category-level imageOrder overrides, for when a festival's confirmed
+// photography convention (see FESTIVALS above) doesn't actually hold for
+// one specific category within it. Confirmed 2026-08-06 by opening the
+// source files directly: Bakra Eid's T-shirt "main" (no-suffix) photos are
+// marketing composites (child model, branding, festival backdrop), not
+// product shots — the "S1" angle is the clean flat-lay meant to be the
+// thumbnail. Every other Bakra Eid category keeps the festival's
+// main-first convention; this override is scoped to tshirt only.
+const IMAGE_ORDER_OVERRIDES = {
+  'bakra eid': { tshirt: 's1-first' },
+};
+
+function resolveImageOrder(festivalFolder, categoryFolder) {
+  return IMAGE_ORDER_OVERRIDES[festivalFolder]?.[categoryFolder] || festivalMeta(festivalFolder).imageOrder;
+}
+
 function categoryMeta(categoryFolder) {
   const meta = CATEGORIES[categoryFolder];
   if (!meta) throw new Error(`Unknown category folder: "${categoryFolder}" — add it to skuGenerator.js CATEGORIES`);
@@ -109,7 +125,7 @@ function colorAllowedForMeta(cat, color) {
 
 module.exports = {
   FESTIVALS, CATEGORIES,
-  festivalMeta, categoryMeta, categoryMetaBySlug,
+  festivalMeta, categoryMeta, categoryMetaBySlug, resolveImageOrder,
   colorSkuSegment, colorSlug,
   buildProductSku, buildVariantSku,
   isColorAllowed, isColorAllowedForSlug,

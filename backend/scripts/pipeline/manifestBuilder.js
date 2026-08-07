@@ -17,7 +17,7 @@
  */
 
 const path = require('path');
-const { buildProductSku, buildVariantSku, colorSlug, isColorAllowed, festivalMeta } = require('./skuGenerator');
+const { buildProductSku, buildVariantSku, colorSlug, isColorAllowed, resolveImageOrder } = require('./skuGenerator');
 
 /**
  * Builds the flat list of {localPath, s3Key, ...tags} upload jobs for one
@@ -27,7 +27,7 @@ const { buildProductSku, buildVariantSku, colorSlug, isColorAllowed, festivalMet
  */
 function buildUploadJobs(scanResult) {
   const { festivalFolder, categoryFolder, designs } = scanResult;
-  const imageOrder = festivalMeta(festivalFolder).imageOrder;
+  const imageOrder = resolveImageOrder(festivalFolder, categoryFolder);
   const jobs = [];
   const warnings = [];
 
