@@ -223,19 +223,29 @@ npm test
 
 ## 📸 Screenshots
 
-> Screenshot slots below — drop images into `assets/screenshots/desktop/` and `assets/screenshots/mobile/` and update the paths.
+**Storefront (Desktop)**
 
-| Home Page | Product Listing |
-|---|---|
-| ![Home](assets/screenshots/desktop/home.png) | ![Listing](assets/screenshots/desktop/listing.png) |
+| Homepage | Festival Collection | Product Listing |
+|---|---|---|
+| ![Homepage](assets/screenshots/desktop/01-homepage-hero.png) | ![Festival Collection](assets/screenshots/desktop/07-festival-collection-ramadan-eid.png) | ![Product Listing](assets/screenshots/desktop/08-product-listing-featured-collection.png) |
 
-| Product Detail | Checkout |
-|---|---|
-| ![Product](assets/screenshots/desktop/product-detail.png) | ![Checkout](assets/screenshots/desktop/checkout.png) |
+| Product Details & Personalization | Cart | Order Confirmation |
+|---|---|---|
+| ![Product Details](assets/screenshots/desktop/10-product-details-personalization.png) | ![Cart](assets/screenshots/desktop/11-cart.png) | ![Order Confirmation](assets/screenshots/desktop/13-order-confirmation.png) |
 
-| Admin Dashboard | Mobile View |
-|---|---|
-| ![Admin](assets/screenshots/desktop/admin-dashboard.png) | ![Mobile](assets/screenshots/mobile/home.png) |
+**Admin Panel**
+
+| Dashboard | Products | Edit Product |
+|---|---|---|
+| ![Admin Dashboard](assets/screenshots/desktop/18-admin-dashboard.png) | ![Admin Products](assets/screenshots/desktop/19-admin-products.png) | ![Edit Product](assets/screenshots/desktop/20-admin-edit-product.png) |
+
+**Mobile**
+
+| Homepage | Best Sellers | Cart |
+|---|---|---|
+| ![Mobile Homepage](assets/screenshots/mobile/01-homepage-hero-category-theme.png) | ![Mobile Best Sellers](assets/screenshots/mobile/15-festival-best-sellers-offers.png) | ![Mobile Cart](assets/screenshots/mobile/08-cart.png) |
+
+<sub>Full set of 20 desktop and 15 mobile screenshots available in [`assets/screenshots/`](assets/screenshots/).</sub>
 
 ## 🚧 Future Improvements
 
