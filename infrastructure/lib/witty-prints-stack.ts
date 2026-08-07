@@ -9,6 +9,7 @@ import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
+import * as cr from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 import * as path from 'path';
 
@@ -21,7 +22,7 @@ export class WittyPrintsStack extends cdk.Stack {
     // ═══════════════════════════════════════════════════════════════
 
     // Product images bucket (public read for direct S3 URLs). CORS is set
-    // below (search "imagesBucketCfn") once the real frontend origin is
+    // below (search "BucketCorsSetter") once the real frontend origin is
     // known — GET stays open to any origin (these are public product
     // images, meant to be embeddable anywhere), but PUT/POST (the upload
     // path) needs to be restricted to the actual frontend origin, not '*'.
@@ -55,8 +56,8 @@ export class WittyPrintsStack extends cdk.Stack {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       // CORS (PUT only, scoped to the real frontend origin) is set further
-      // down alongside imagesBucketCfn's, once siteUrlValue is known — same
-      // ordering constraint as that bucket, see the comment there.
+      // down alongside ProductImages's, once siteUrlValue is known — same
+      // ordering constraint as that bucket, see the BucketCorsSetter comment.
       lifecycleRules: [
         // Personalization photos are only needed to fulfill the order they
         // were submitted for — no reason to retain them indefinitely.
@@ -81,7 +82,7 @@ export class WittyPrintsStack extends cdk.Stack {
     // fallback, cache policies) is already fully written and was verified
     // via `cdk synth` and inspection of the generated bucket policies
     // before this attempt; nothing else needs to change.
-    const CLOUDFRONT_ENABLED = false;
+    const CLOUDFRONT_ENABLED = true;
 
     // Frontend static site bucket. When CloudFront is enabled it's served
     // exclusively through the distribution below (BLOCK_ALL, no direct
@@ -184,24 +185,94 @@ export class WittyPrintsStack extends cdk.Stack {
     // Distribution, which needs this very bucket as an origin first).
     // GET stays world-open (public product images); PUT/POST (uploads)
     // are scoped to the actual frontend origin instead of '*'.
-    const imagesBucketCfn = imagesBucket.node.defaultChild as s3.CfnBucket;
-    imagesBucketCfn.corsConfiguration = {
-      corsRules: [
-        { allowedMethods: ['GET'], allowedOrigins: ['*'], allowedHeaders: ['*'] },
-        { allowedMethods: ['PUT', 'POST'], allowedOrigins: [siteUrlValue], allowedHeaders: ['*'] },
-      ],
-    };
+    //
+    // Set via a Custom Resource (an imperative putBucketCors call made
+    // after both resources exist) rather than a static bucket property.
+    // A static property here creates a genuine circular CloudFormation
+    // dependency when CloudFront is on: this CORS rule needs the
+    // Distribution's domain name, but the Distribution needs these buckets
+    // as origins — declaring it as a plain resource property forces both
+    // "Distribution first" and "bucket first" simultaneously, which
+    // CloudFormation can't resolve (confirmed via a real `cdk deploy`
+    // circular-dependency error, not a hypothetical). Doing it as a
+    // post-creation imperative call breaks the cycle: the custom resource
+    // depends on the Distribution, but the Distribution never has to
+    // depend back on it.
+    const imagesBucketCorsSetter = new cr.AwsCustomResource(this, 'BucketCorsSetter', {
+      onCreate: {
+        service: 'S3',
+        action: 'putBucketCors',
+        parameters: {
+          Bucket: imagesBucket.bucketName,
+          CORSConfiguration: {
+            CORSRules: [
+              { AllowedMethods: ['GET'], AllowedOrigins: ['*'], AllowedHeaders: ['*'] },
+              { AllowedMethods: ['PUT', 'POST'], AllowedOrigins: [siteUrlValue], AllowedHeaders: ['*'] },
+            ],
+          },
+        },
+        physicalResourceId: cr.PhysicalResourceId.of(`${imagesBucket.bucketName}-cors`),
+      },
+      onUpdate: {
+        service: 'S3',
+        action: 'putBucketCors',
+        parameters: {
+          Bucket: imagesBucket.bucketName,
+          CORSConfiguration: {
+            CORSRules: [
+              { AllowedMethods: ['GET'], AllowedOrigins: ['*'], AllowedHeaders: ['*'] },
+              { AllowedMethods: ['PUT', 'POST'], AllowedOrigins: [siteUrlValue], AllowedHeaders: ['*'] },
+            ],
+          },
+        },
+        physicalResourceId: cr.PhysicalResourceId.of(`${imagesBucket.bucketName}-cors`),
+      },
+      policy: cr.AwsCustomResourcePolicy.fromStatements([
+        new iam.PolicyStatement({ actions: ['s3:PutBucketCORS'], resources: [imagesBucket.bucketArn] }),
+      ]),
+    });
 
     // Customer uploads bucket: PUT only (uploads), scoped to the real
     // frontend origin — no GET rule at all, since reads only ever happen
     // server-side (presigned GET generated by the API, not a browser CORS
-    // request against the bucket directly).
-    const customerUploadsBucketCfn = customerUploadsBucket.node.defaultChild as s3.CfnBucket;
-    customerUploadsBucketCfn.corsConfiguration = {
-      corsRules: [
-        { allowedMethods: ['PUT'], allowedOrigins: [siteUrlValue], allowedHeaders: ['*'] },
-      ],
-    };
+    // request against the bucket directly). Same circular-dependency reason
+    // as ProductImages above for using a Custom Resource here too.
+    const customerUploadsCorsSetter = new cr.AwsCustomResource(this, 'CustomerUploadsCorsSetter', {
+      onCreate: {
+        service: 'S3',
+        action: 'putBucketCors',
+        parameters: {
+          Bucket: customerUploadsBucket.bucketName,
+          CORSConfiguration: {
+            CORSRules: [
+              { AllowedMethods: ['PUT'], AllowedOrigins: [siteUrlValue], AllowedHeaders: ['*'] },
+            ],
+          },
+        },
+        physicalResourceId: cr.PhysicalResourceId.of(`${customerUploadsBucket.bucketName}-cors`),
+      },
+      onUpdate: {
+        service: 'S3',
+        action: 'putBucketCors',
+        parameters: {
+          Bucket: customerUploadsBucket.bucketName,
+          CORSConfiguration: {
+            CORSRules: [
+              { AllowedMethods: ['PUT'], AllowedOrigins: [siteUrlValue], AllowedHeaders: ['*'] },
+            ],
+          },
+        },
+        physicalResourceId: cr.PhysicalResourceId.of(`${customerUploadsBucket.bucketName}-cors`),
+      },
+      policy: cr.AwsCustomResourcePolicy.fromStatements([
+        new iam.PolicyStatement({ actions: ['s3:PutBucketCORS'], resources: [customerUploadsBucket.bucketArn] }),
+      ]),
+    });
+
+    if (distribution) {
+      imagesBucketCorsSetter.node.addDependency(distribution);
+      customerUploadsCorsSetter.node.addDependency(distribution);
+    }
 
     // ═══════════════════════════════════════════════════════════════
     // 2. COGNITO (Authentication)
