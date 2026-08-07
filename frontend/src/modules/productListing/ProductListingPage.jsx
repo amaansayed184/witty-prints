@@ -203,7 +203,7 @@ export default function ProductListingPage() {
           limit: 8
         }).then(res => {
           setTotalPages(res.pagination.totalPages || 1);
-          setTotalItems(res.pagination.totalItems || 0);
+          setTotalItems(res.pagination.total || 0);
           return res.products;
         });
       } else {
@@ -214,7 +214,7 @@ export default function ProductListingPage() {
           limit: 8
         }).then(res => {
           setTotalPages(res.pagination.totalPages || 1);
-          setTotalItems(res.pagination.totalItems || 0);
+          setTotalItems(res.pagination.total || 0);
           return res.products;
         });
       }
