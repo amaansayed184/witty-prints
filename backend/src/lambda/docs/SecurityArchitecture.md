@@ -46,7 +46,7 @@ This document describes the security controls in place across identity and acces
 ## 2. Identity & Access Management
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Client presents session token]) --> B{Token structurally<br/>well-formed?}
     B -->|No| R1([Rejected])
     B -->|Yes| C[Fetch the identity service's<br/>published signing key]

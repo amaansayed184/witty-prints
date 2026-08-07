@@ -65,6 +65,8 @@ The catalog — **448 products across 4 festivals and 4 categories, backed by ~1
 
 ## 🏗️ Architecture
 
+> A more detailed visual (every managed service, live/status annotations) is at [`assets/diagrams/architecture-overview.svg`](assets/diagrams/architecture-overview.svg).
+
 ```mermaid
 flowchart LR
     subgraph Client

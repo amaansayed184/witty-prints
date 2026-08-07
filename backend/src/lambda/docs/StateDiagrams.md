@@ -41,6 +41,7 @@ title: State Diagrams — Witty Prints
 
 ```mermaid
 stateDiagram-v2
+    direction LR
     [*] --> Pending: Order created (checkout)
     Pending --> Confirmed: Payment verified (FR-18)
     Confirmed --> Processing: Admin updates status
@@ -78,6 +79,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+    direction LR
     [*] --> Pending: Order created
     Pending --> Paid: Payment verified (FR-18)
     Pending --> Paid: Test Payment Mode verified (FR-19)
@@ -102,6 +104,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+    direction LR
     [*] --> Draft: Admin creates coupon
     Draft --> Active: Admin sets isActive = true
     Active --> Inactive: Admin toggles isActive = false
@@ -132,6 +135,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+    direction LR
     [*] --> Inactive: Theme created
     Inactive --> Active: Admin activates this theme
     Active --> Inactive: Admin activates a DIFFERENT theme<br/>(automatic side effect)
@@ -155,6 +159,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+    direction LR
     [*] --> Anonymous: Page load, no tokens present
     Anonymous --> Authenticating: Submit login / register
     Authenticating --> Authenticated: Identity service issues session credentials

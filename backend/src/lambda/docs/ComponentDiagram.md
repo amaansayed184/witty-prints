@@ -38,7 +38,7 @@ This document shows component boundaries and their provided/required interfaces 
 ## 1. Frontend Component Map
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph Shell["App Shell"]
         Router["Router"]
         Store["Global Store<br/>(cart, auth, UI state)"]
@@ -80,7 +80,7 @@ flowchart TB
 ## 2. Backend Component Map
 
 ```mermaid
-flowchart TB
+flowchart LR
     Gateway["API Gateway"]
 
     subgraph ApiComponent["Core Application Service"]

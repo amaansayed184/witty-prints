@@ -64,7 +64,7 @@ The system in scope is the entirety of the application: the public storefront, t
 The system is a purpose-built e-commerce platform designed around the business's product catalog, personalization workflow, and operational needs.
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph Client["Client Layer"]
         Browser["Customer / Admin Browser<br/>Web Application"]
     end

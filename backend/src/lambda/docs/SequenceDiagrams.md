@@ -39,7 +39,6 @@ title: Sequence Diagrams — Witty Prints
 ## 1. Checkout & Payment (Production Mode)
 
 ```mermaid
-%%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     actor C as Customer
     participant FE as Storefront
@@ -75,7 +74,6 @@ sequenceDiagram
 ## 2. Checkout & Payment (Test Payment Mode)
 
 ```mermaid
-%%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     actor C as Customer
     participant FE as Storefront
@@ -109,7 +107,6 @@ sequenceDiagram
 ## 3. Authentication & Session Renewal
 
 ```mermaid
-%%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     actor C as Customer
     participant FE as Storefront
@@ -142,7 +139,6 @@ sequenceDiagram
 ## 4. Photo Upload for Personalization
 
 ```mermaid
-%%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     actor C as Customer
     participant FE as Storefront
@@ -176,7 +172,6 @@ sequenceDiagram
 ## 5. Admin Product Update with Variants
 
 ```mermaid
-%%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     actor A as Administrator
     participant FE as Admin Panel
@@ -205,7 +200,6 @@ sequenceDiagram
 ## 6. Order Cancellation
 
 ```mermaid
-%%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     actor C as Customer
     participant FE as Storefront

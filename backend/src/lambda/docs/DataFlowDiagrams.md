@@ -70,7 +70,7 @@ flowchart LR
 ## 2. Level 1 — Catalog & Discovery
 
 ```mermaid
-flowchart TD
+flowchart LR
     Guest(["Guest / Customer"])
 
     P1("1.1<br/>Browse / Search<br/>Catalog")
@@ -104,7 +104,7 @@ flowchart TD
 ## 3. Level 1 — Checkout & Payment
 
 ```mermaid
-flowchart TD
+flowchart LR
     Customer(["Customer"])
     PayGw(["Payment Gateway"])
 
@@ -142,7 +142,7 @@ flowchart TD
 ## 4. Level 1 — Order Management
 
 ```mermaid
-flowchart TD
+flowchart LR
     Customer(["Customer"])
     Guest(["Guest"])
     Admin(["Administrator"])
@@ -181,7 +181,7 @@ flowchart TD
 ## 5. Level 1 — Administrative Catalog Management
 
 ```mermaid
-flowchart TD
+flowchart LR
     Admin(["Administrator"])
 
     P1("4.1<br/>Create / Edit Product")

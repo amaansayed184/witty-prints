@@ -68,7 +68,7 @@ Witty Prints is a **serverless, event-driven, single-page-application (SPA) arch
 ## 3. Layered Architecture
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph L1["Presentation Layer"]
         Storefront["Customer Storefront<br/>(React, public + authenticated routes)"]
         AdminUI["Admin Panel<br/>(React, role-gated routes)"]

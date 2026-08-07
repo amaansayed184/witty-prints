@@ -40,7 +40,7 @@ Each diagram models the full activity flow — including decision points and par
 ## 1. Checkout & Payment
 
 ```mermaid
-flowchart TD
+flowchart LR
     subgraph Customer["Customer"]
         A1([Start: cart is non-empty]) --> A2[Enter billing address]
         A2 --> A3{Ship to same address?}
@@ -106,7 +106,7 @@ flowchart TD
 ## 2. Order Cancellation
 
 ```mermaid
-flowchart TD
+flowchart LR
     subgraph Customer["Customer"]
         A1([Start: viewing My Orders]) --> A2{Order status is<br/>Pending / Confirmed / Processing?}
         A2 -->|No| A3([Cancel button not shown — end])
@@ -155,7 +155,7 @@ flowchart TD
 ## 3. Admin Product Creation with Variants
 
 ```mermaid
-flowchart TD
+flowchart LR
     subgraph Admin["Administrator"]
         A1([Start: open admin Products]) --> A2[Click Add Product]
         A2 --> A3[Enter name, category, festival,<br/>base price, sale price]
@@ -189,7 +189,7 @@ flowchart TD
 ## 4. Coupon Application at Checkout
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Customer enters coupon code]) --> B[Coupon validation requested]
     B --> C{Coupon exists?}
     C -->|No| D1[Show: code not found]
@@ -215,7 +215,7 @@ flowchart TD
 ## 5. Registration & Session Continuity
 
 ```mermaid
-flowchart TD
+flowchart LR
     subgraph Registration["Registration"]
         A1([Guest opens Sign In drawer]) --> A2[Choose Create an Account]
         A2 --> A3[Enter name, email, password]

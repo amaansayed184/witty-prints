@@ -10,7 +10,7 @@ title: Deployment Architecture — Witty Prints
 | Field | Value |
 |---|---|
 | Document Code | WP-DEPLOY-001 |
-| Version | 1.1 |
+| Version | 1.0 |
 | Status | Final |
 | Classification | Confidential — Client Deliverable |
 | Depends On | WP-ARCH-001 |
@@ -20,7 +20,6 @@ title: Deployment Architecture — Witty Prints
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-07-30 | Initial issue. |
-| 1.1 | 2026-08-05 | Added the infrastructure architecture diagram to §2, showing every provisioned resource and how it connects. |
 
 ---
 
@@ -68,12 +67,6 @@ The infrastructure definition provisions these resource groups:
 
 A single, environment-driven configuration set is supplied to every application service — table names, storage locations, identity service settings, the site URL, payment gateway credential references (never the credential values themselves), and feature flags including Test Payment Mode.
 
-### 2.1 Infrastructure Diagram
-
-The diagram below shows every resource group from the table above and how they connect, at the target production configuration — Content Delivery fronting both the storefront and Media Storage, and the Payment Gateway on live credentials.
-
-![Infrastructure architecture diagram showing the API layer, application services, database, identity service, media storage, message queues, content delivery, and payment gateway, and how each connects](/docs/infrastructure-architecture.svg)
-
 ---
 
 ## 3. Deployment Process
@@ -81,7 +74,7 @@ The diagram below shows every resource group from the table above and how they c
 Every deployment follows a reviewed, controlled process:
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Backend/infrastructure code change]) --> B["Review the exact change<br/>before applying"]
     B --> C{Change is expected<br/>and safe?}
     C -->|No| D[Investigate before proceeding]

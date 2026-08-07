@@ -44,7 +44,7 @@ Where WP-AD-001 (Activity Diagrams) models actor-facing workflows, this document
 *(Ref: FR-15, BRULE-7)*
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([For each item in checkout]) --> B{Item has a<br/>color specified?}
     B -->|Yes| C[Look up the color variant record]
     B -->|No| D[Look up the product record]
@@ -70,7 +70,7 @@ flowchart TD
 *(Ref: FR-20, BRULE-11)*
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Input: verified subtotal]) --> B{subtotal >= 2399?}
     B -->|Yes| C[Discount = 300]
     B -->|No| D{subtotal >= 1799?}
@@ -91,7 +91,7 @@ flowchart TD
 *(Ref: FR-22, BRULE-13)*
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Input: verified subtotal,<br/>coupon evaluation result]) --> B{Coupon grants<br/>free shipping?}
     B -->|Yes| C[Shipping = 0]
     B -->|No| D{subtotal >= 999?}
@@ -108,7 +108,7 @@ flowchart TD
 *(Ref: FR-4, BRULE-3)*
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Input: discovered color,<br/>product category]) --> B{Category ==<br/>T-Shirt?}
     B -->|Yes| C{Color in<br/>White, Black?}
     B -->|No| D{Category ==<br/>Sleep Suit?}
@@ -128,7 +128,7 @@ flowchart TD
 *(Ref: FR-30, BRULE-18)*
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Incoming request with<br/>a session token]) --> B{Token present<br/>and well-formed?}
     B -->|No| Z1([Rejected])
     B -->|Yes| C[Verify cryptographic signature]
@@ -152,7 +152,7 @@ flowchart TD
 *(Ref: FR-41, BRULE-18)*
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Request to an administrative capability]) --> B[Resolve caller identity<br/>via Session Verification — §5]
     B --> C{Identity resolved?}
     C -->|No| Z1([Rejected — not authenticated])
@@ -171,7 +171,7 @@ flowchart TD
 *(Ref: FR-24, BRULE-15)*
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Order cancellation request]) --> B[Load the order]
     B --> C{Order exists and<br/>belongs to the caller?}
     C -->|No| Z1([Rejected])

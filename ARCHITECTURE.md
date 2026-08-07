@@ -4,7 +4,7 @@
 
 ## 1. High-level shape
 
-React SPA → CloudFront (pending) / S3 static hosting (current) for the frontend; API Gateway → one proxy-integrated Lambda for almost everything; DynamoDB for data; Cognito for identity; S3 for images and customer uploads; SQS provisioned for order processing but not yet wired into the live checkout path. A full visual diagram of every managed service, status (live/blocked/mock/unused), and connection was produced alongside this rewrite (2026-08-05) — ask for the link if it's not already in hand, since it's hosted as a private Claude artifact rather than a file in this repo.
+React SPA → CloudFront / S3 static hosting for the frontend; API Gateway → one proxy-integrated Lambda for almost everything; DynamoDB for data; Cognito for identity; S3 for images and customer uploads; SQS provisioned for order processing but not yet wired into the live checkout path. A full visual diagram of every managed service and connection, produced alongside this rewrite (2026-08-05), is at [`assets/diagrams/architecture-overview.svg`](assets/diagrams/architecture-overview.svg).
 
 ## 2. Backend — one live implementation
 

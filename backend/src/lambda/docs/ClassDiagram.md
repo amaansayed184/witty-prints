@@ -48,6 +48,7 @@ A literal UML class diagram of "classes with methods" would therefore misreprese
 
 ```mermaid
 classDiagram
+    direction LR
     class Product {
         +String productId
         +String name
@@ -168,6 +169,7 @@ classDiagram
 
 ```mermaid
 classDiagram
+    direction LR
     class NavigationStore {
         +Boolean isLoggedIn
         +User user

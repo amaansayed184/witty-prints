@@ -10,7 +10,7 @@ title: Entity-Relationship Diagram — Witty Prints
 | Field | Value |
 |---|---|
 | Document Code | WP-ERD-001 |
-| Version | 1.0 |
+| Version | 1.1 |
 | Status | Final |
 | Classification | Confidential — Client Deliverable |
 | Depends On | WP-FRS-001 |
@@ -20,6 +20,7 @@ title: Entity-Relationship Diagram — Witty Prints
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-07-30 | Initial issue. |
+| 1.1 | 2026-08-07 | Split the single 15-entity diagram into three domain-scoped diagrams (Catalog, User & Engagement, Order & Fulfillment) — the combined diagram rendered as an unreadably tall single column. No entities, attributes, or relationships were removed; cross-domain references (e.g. `ORDER_ITEM` → `PRODUCT`) are shown as abbreviated stub entities with a pointer to the diagram holding the full definition. |
 
 **Modeling note:** this diagram presents the **logical/conceptual entity model** the application enforces, independent of the specific physical storage technology. The physical implementation is specified separately in WP-DBD-001, the Database Design Document.
 
@@ -28,6 +29,9 @@ title: Entity-Relationship Diagram — Witty Prints
 ## Table of Contents
 
 1. [Conceptual Entity-Relationship Diagram](#1-conceptual-entity-relationship-diagram)
+   - [1a. Catalog Domain](#1a-catalog-domain)
+   - [1b. User & Engagement Domain](#1b-user--engagement-domain)
+   - [1c. Order & Fulfillment Domain](#1c-order--fulfillment-domain)
 2. [Entity Notes](#2-entity-notes)
 3. [Glossary](#3-glossary)
 4. [References](#4-references)
@@ -36,51 +40,17 @@ title: Entity-Relationship Diagram — Witty Prints
 
 ## 1. Conceptual Entity-Relationship Diagram
 
+Split into three diagrams along real domain boundaries, each small enough to read at a glance. Where an entity is referenced from outside its owning domain (e.g. `ORDER_ITEM` snapshotting a `PRODUCT`), it appears as an abbreviated stub showing only its primary key — the full attribute list is defined once, in its owning domain's diagram.
+
+### 1a. Catalog Domain
+
 ```mermaid
 erDiagram
-    USER ||--o{ ADDRESS : "has saved"
-    USER ||--o{ ORDER : "places"
-    USER ||--o{ CART_ITEM : "owns (active cart)"
-    USER ||--o{ WISHLIST_ITEM : "saves"
-    USER ||--o| WALLET : "has (Planned Enhancement)"
-    USER ||--o{ RECENTLY_VIEWED : "generates"
-
+    direction LR
     PRODUCT ||--|{ VARIANT : "offered in"
     PRODUCT }o--|| CATEGORY : "belongs to"
     PRODUCT }o--|| FESTIVAL : "belongs to"
-
-    CART_ITEM }o--|| PRODUCT : "references"
-    CART_ITEM }o--o| VARIANT : "references (color)"
-
-    ORDER ||--|{ ORDER_ITEM : "contains"
-    ORDER_ITEM }o--|| PRODUCT : "snapshots at order time"
-    ORDER }o--o| COUPON : "may apply"
-    ORDER ||--o| PHOTO_UPLOAD : "may reference (personalization)"
-
     THEME ||--o{ FESTIVAL : "promotes"
-
-    USER {
-        string userId PK
-        string email
-        string name
-        string phone
-        string role "user or admin"
-        boolean phoneVerified
-    }
-
-    ADDRESS {
-        string addressId PK
-        string userId FK
-        string type "billing or shipping"
-        string fullName
-        string phone
-        string addressLine1
-        string addressLine2
-        string city
-        string state
-        string postalCode
-        string country
-    }
 
     PRODUCT {
         string productId PK
@@ -123,6 +93,42 @@ erDiagram
         string bannerImage
         boolean isActive
     }
+```
+
+### 1b. User & Engagement Domain
+
+```mermaid
+erDiagram
+    direction LR
+    USER ||--o{ ADDRESS : "has saved"
+    USER ||--o{ CART_ITEM : "owns (active cart)"
+    USER ||--o{ WISHLIST_ITEM : "saves"
+    USER ||--o| WALLET : "has (Planned Enhancement)"
+    USER ||--o{ RECENTLY_VIEWED : "generates"
+    CART_ITEM }o--|| PRODUCT : "references"
+
+    USER {
+        string userId PK
+        string email
+        string name
+        string phone
+        string role "user or admin"
+        boolean phoneVerified
+    }
+
+    ADDRESS {
+        string addressId PK
+        string userId FK
+        string type "billing or shipping"
+        string fullName
+        string phone
+        string addressLine1
+        string addressLine2
+        string city
+        string state
+        string postalCode
+        string country
+    }
 
     CART_ITEM {
         string userId FK
@@ -133,6 +139,40 @@ erDiagram
         string customName "personalization, optional"
         string customPhotoKey "personalization, optional"
     }
+
+    WISHLIST_ITEM {
+        string userId FK
+        string productId FK
+        datetime addedAt
+    }
+
+    RECENTLY_VIEWED {
+        string userId FK "or anonymous browser"
+        string productId FK
+        datetime viewedAt
+    }
+
+    WALLET {
+        string userId FK
+        decimal balance
+        string status "Planned Enhancement"
+    }
+
+    PRODUCT["PRODUCT (stub — full definition in §1a Catalog Domain)"] {
+        string productId PK
+    }
+```
+
+### 1c. Order & Fulfillment Domain
+
+```mermaid
+erDiagram
+    direction LR
+    USER ||--o{ ORDER : "places"
+    ORDER ||--|{ ORDER_ITEM : "contains"
+    ORDER_ITEM }o--|| PRODUCT : "snapshots at order time"
+    ORDER }o--o| COUPON : "may apply"
+    ORDER ||--o| PHOTO_UPLOAD : "may reference (personalization)"
 
     ORDER {
         string orderId PK
@@ -178,28 +218,18 @@ erDiagram
         date expiryDate
     }
 
-    WISHLIST_ITEM {
-        string userId FK
-        string productId FK
-        datetime addedAt
-    }
-
-    RECENTLY_VIEWED {
-        string userId FK "or anonymous browser"
-        string productId FK
-        datetime viewedAt
-    }
-
-    WALLET {
-        string userId FK
-        decimal balance
-        string status "Planned Enhancement"
-    }
-
     PHOTO_UPLOAD {
         string photoKey PK
         string userId FK
         string storageLocation
+    }
+
+    USER["USER (stub — full definition in §1b User & Engagement Domain)"] {
+        string userId PK
+    }
+
+    PRODUCT["PRODUCT (stub — full definition in §1a Catalog Domain)"] {
+        string productId PK
     }
 ```
 

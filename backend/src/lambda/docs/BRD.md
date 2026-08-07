@@ -297,7 +297,7 @@ Each requirement is stated as a business need. Priority follows MoSCoW (**Must**
 The following diagram represents the end-to-end business process for a standard customer purchase.
 
 ```mermaid
-flowchart TD
+flowchart LR
     A([Customer visits storefront]) --> B{Browsing by\nfestival or category?}
     B -->|Festival| C[Browse festival collection]
     B -->|Category| D[Browse category across all festivals]
