@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload, FileText, Check, AlertCircle, Download, X, Image as ImageIcon, Link as LinkIcon, FolderOpen } from 'lucide-react';
 import { adminAPI, uploadAPI } from '../../../services/api';
+import { normalizeCategorySlug } from '../../../services/product.service';
 
 export default function BulkUploadPage() {
   const [activeTab, setActiveTab] = useState('products');
@@ -161,7 +162,7 @@ export default function BulkUploadPage() {
           shortDescription: (row['Short description'] || ''),
           longDescription: (row['Description'] || ''),
           festival: cats.festival,
-          category: cats.category || 'onesie',
+          category: normalizeCategorySlug((cats.category || '').toLowerCase().trim().replace(/\s+/g, '-')) || 'onesie',
           subCategory: cats.subCategory,
           // Use parent pricing, fall back to variation pricing if parent is 0
           basePrice: parseFloat(row['Regular price']) || 

@@ -23,7 +23,7 @@ function resolveUrl(url) {
  * is its own real category in the rebuilt catalog now, matching the admin
  * panel's category dropdown ('onesie'/'romper'/'sleep-suit'/'tshirt').
  */
-function normalizeCategorySlug(cSlug) {
+export function normalizeCategorySlug(cSlug) {
   if (!cSlug) return null;
   const normalized = cSlug.toLowerCase().trim();
   if (normalized === 't-shirt' || normalized === 't-shirts' || normalized === 'tshirt' || normalized === 'tshirts') {
