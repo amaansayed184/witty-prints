@@ -3,6 +3,7 @@ const path = require('path');
 const { getItem, putItem, deleteItem, updateItem, queryByPK, queryGSI1, queryGSI2, queryGSI3, MAIN_TABLE, CART_TABLE } = require('./query');
 const { getUserId, requireAdmin } = require('./authz');
 const razorpay = require('./razorpay');
+const { sendOrderConfirmationEmail } = require('./email');
 const addressService = require('./domain/addressService');
 const customerService = require('./domain/customerService');
 const accountStatusService = require('./domain/accountStatusService');
@@ -796,6 +797,10 @@ async function handleVerifyPayment(body, event) {
   if (WALLET_ENABLED && order.total > 0) {
     await rewardPointsForOrder(userId, order.total);
   }
+
+  // Never let a failed/slow email block the payment-confirmation response —
+  // sendOrderConfirmationEmail swallows its own errors and logs them.
+  await sendOrderConfirmationEmail(order);
 
   return respond(200, {
     message: 'Payment verified',

@@ -405,19 +405,35 @@ export default function BulkUploadPage() {
       'Attribute 2 global','SKU'
     ];
 
-    const sizes = '"0-3 Months, 3-6 Months, 6-9 Months, 9-12 Months, 12-18 Months"';
-    const colors = '"Black, Blue, Cream, Pink, Red, Sky Blue, White"';
-    const categories = '"Festival > Bakrid Collection, Festival, Festival > Bakrid Collection > Onesie"';
+    // Quote any field containing a comma, quote, or newline (doubling embedded
+    // quotes) — this is what was missing before. The old version hand-built
+    // each row as a handful of comma-joined string fragments and relied on
+    // getting the exact comma count right by eye; it didn't (a real re-parse
+    // came out at 49 fields for the parent row and 54 for each variation row,
+    // against 48 headers — SKU, festival, colors, sizes, and every variant's
+    // images all landed in the wrong column). One array slot per real column,
+    // joined here in one place, makes that class of bug impossible.
+    const csvField = (value) => {
+      const str = String(value ?? '');
+      return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    };
+    const csvRow = (fields) => fields.map(csvField).join(',');
+
+    const sizes = '0-3 Months, 3-6 Months, 6-9 Months, 9-12 Months, 12-18 Months';
+    const colors = 'Black, Blue, Cream, Pink, Red, Sky Blue, White';
+    const categories = 'Festival > Bakrid Collection, Festival, Festival > Bakrid Collection > Onesie';
     const salePrice = '675';
     const regPrice = '900';
     const mainImg = 'https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/white/main.jpg';
 
-    const parentRow = [
-      '2000','','variable','Customized Onesie - Aaradhya','1','0','visible','Customized onesie for your little one',
-      '"Beautiful customized onesie for your little one, perfect for Bakrid celebrations."',
-      '','','taxable','','1','','','0','0','','','','1','',
-      `${salePrice},${regPrice},${categories},,'',${mainImg},,,,,,,,,,0,,"Sizes",${sizes},1,0,"Colours",${colors},1,0,BAKRAEID-ONESIE-2000`
-    ].join(',');
+    const parentRow = csvRow([
+      '2000', '', 'variable', 'Customized Onesie - Aaradhya', '1', '0', 'visible',
+      'Customized onesie for your little one',
+      'Beautiful customized onesie for your little one, perfect for Bakrid celebrations.',
+      '', '', 'taxable', '', '1', '', '', '0', '0', '', '', '', '', '1', '',
+      salePrice, regPrice, categories, '', '', mainImg, '', '', '', '', '', '', '', '0',
+      '', 'Sizes', sizes, '1', '0', 'Colours', colors, '1', '0', 'BAKRAEID-ONESIE-2000',
+    ]);
 
     const varTemplate = (id, color, colorSlug, pos) => {
       const imgs = [
@@ -426,13 +442,14 @@ export default function BulkUploadPage() {
         `https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/angle-2.jpg`,
         `https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/angle-1.jpg`,
         `https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/size-chart.jpg`,
-      ].join(',');
-      return [
-        `,id:${id},variation,"Customized Onesie - Aaradhya - ${color}",1,0,visible`,',','','','','','','',
-        'taxable','parent','1','','0','0','','','','','','0',
-        `${salePrice},${regPrice}`,',','','',`"${imgs}"`,',','','','','','','',`${pos}`,',',
-        '"Sizes"','','0','0','"Colours"',`"${color}"`,'0','0',`BAKRAEID-ONESIE-2000-${colorSlug.toUpperCase()}`
-      ].join(',');
+      ].join(', ');
+      return csvRow([
+        '', `id:${id}`, 'variation', `Customized Onesie - Aaradhya - ${color}`, '1', '0', 'visible',
+        '', '',
+        '', '', 'taxable', '', '1', '', '', '0', '0', '', '', '', '', '0', '',
+        salePrice, regPrice, '', '', '', imgs, '', '', '', '', '', '', '', String(pos),
+        '', 'Sizes', '', '0', '0', 'Colours', color, '0', '0', `BAKRAEID-ONESIE-2000-${colorSlug.toUpperCase()}`,
+      ]);
     };
 
     const colorList = [

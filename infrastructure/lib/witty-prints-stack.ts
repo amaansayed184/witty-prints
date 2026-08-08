@@ -69,20 +69,22 @@ export class WittyPrintsStack extends cdk.Stack {
     // ═══════════════════════════════════════════════════════════════
     // 1B. CLOUDFRONT — TEMPORARILY DISABLED, see note below
     // ═══════════════════════════════════════════════════════════════
-    // `cdk deploy` on 2026-07-25 failed creating the Distribution with:
+    // `cdk deploy` failed creating the Distribution both on 2026-07-25 and
+    // again on 2026-08-07 (the second attempt was made believing a fixed
+    // circular-dependency bug was the only remaining blocker — it wasn't):
     // "Your account must be verified before you can add new CloudFront
     // resources. To verify your account, please contact AWS Support."
-    // CloudFormation rolled back cleanly — nothing else was affected. This
-    // is the same category of AWS-account-verification delay the project
-    // hit once before (see the original CHECKLIST.md). It needs an AWS
-    // Support ticket, not a retry or a code fix.
+    // CloudFormation rolled back cleanly both times — nothing else was
+    // affected. This is a real AWS-account-verification gate, not a retry-
+    // able error and not a code issue. It needs an AWS Support ticket.
     //
     // Flip this back to true once the account is verified and redeploy —
     // everything below (site bucket lockdown, origins, behaviors, SPA
-    // fallback, cache policies) is already fully written and was verified
-    // via `cdk synth` and inspection of the generated bucket policies
-    // before this attempt; nothing else needs to change.
-    const CLOUDFRONT_ENABLED = true;
+    // fallback, cache policies, and the AwsCustomResource CORS workaround
+    // for the images-bucket circular dependency) is already fully written
+    // and was verified via `cdk synth` and a real changeset diff before
+    // both attempts; nothing else needs to change.
+    const CLOUDFRONT_ENABLED = false;
 
     // Frontend static site bucket. When CloudFront is enabled it's served
     // exclusively through the distribution below (BLOCK_ALL, no direct
@@ -456,14 +458,17 @@ export class WittyPrintsStack extends cdk.Stack {
       // Wallet/loyalty-points module kill switch — off for the MVP launch.
       // Must match the frontend's VITE_WALLET_ENABLED build-time flag.
       WALLET_ENABLED: 'false',
-      // Demo-only payment bypass, added 2026-07-29 — no real Razorpay
-      // credentials exist yet on this account (deferred to the main-account
-      // migration, see PROJECT_STATUS.md §3 Problem 3). Lets checkout be
-      // exercised end-to-end without a real payment gateway. MUST be set
-      // back to 'false' once real RAZORPAY_KEY_ID_PARAM/SECRET_PARAM values
-      // are provisioned — this must never be 'true' in a deployment that
-      // takes real payments.
-      RAZORPAY_MOCK_ENABLED: 'true',
+      // Demo-only payment bypass, added 2026-07-29 — used while no real
+      // Razorpay credentials existed on this account. Real test-mode keys
+      // were provisioned into SSM on 2026-08-07 (see the put-parameter
+      // commands above), so this is back off. Must never be 'true' in a
+      // deployment that takes real payments.
+      RAZORPAY_MOCK_ENABLED: 'false',
+      // Order-confirmation sender — must be on a verified SES domain/address,
+      // see the EmailIdentity below. Sending silently no-ops (logs and
+      // returns) if this is unset, so a fresh account without SES set up
+      // yet doesn't break checkout.
+      ORDER_EMAIL_FROM: 'orders@wittyprints.in',
       NODE_ENV: 'production',
     };
 
@@ -522,6 +527,22 @@ export class WittyPrintsStack extends cdk.Stack {
     apiHandler.addToRolePolicy(new iam.PolicyStatement({
       actions: ['ssm:GetParameter'],
       resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter/wittyprints/razorpay/*`],
+    }));
+
+    // Order-confirmation emails — the `wittyprints.in` identity itself is
+    // provisioned out-of-band (SES domain verification needs a human to add
+    // DNS records; `cdk deploy` re-running `create-email-identity` would
+    // just conflict with what already exists), same pattern as the Razorpay
+    // SSM parameters above. SES authorizes SendEmail against the specific
+    // FromEmailAddress's own identity ARN, not just the parent verified
+    // domain — granting only the domain ARN 403'd a real send attempt
+    // (confirmed live via CloudWatch logs), so both are scoped here.
+    apiHandler.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['ses:SendEmail'],
+      resources: [
+        `arn:aws:ses:${this.region}:${this.account}:identity/wittyprints.in`,
+        `arn:aws:ses:${this.region}:${this.account}:identity/orders@wittyprints.in`,
+      ],
     }));
 
     // Grant the Admin* Cognito actions api.js/auth.js actually call:

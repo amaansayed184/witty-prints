@@ -23,8 +23,6 @@ export default function MobileMenu() {
       gsap.to(sidebarRef.current, { x: 0, duration: 0.35, ease: 'power3.out' });
     } else {
       document.body.style.overflow = 'unset';
-      gsap.to(sidebarRef.current, { x: '-100%', duration: 0.3, ease: 'power3.in' });
-      gsap.to(backdropRef.current, { opacity: 0, duration: 0.25, ease: 'power2.in' });
     }
     return () => { document.body.style.overflow = 'unset'; };
   }, [isMobileMenuOpen]);
