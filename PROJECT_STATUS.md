@@ -208,7 +208,7 @@ Split 2026-07-25 per explicit instruction: everything that's pure app/repo code 
 - [ ] Role-based permission tiers beyond a single boolean is-admin flag.
 - [ ] Admin action audit log.
 - [ ] Rate limiting beyond Cognito's/API Gateway's built-in baseline throttling.
-- [ ] DynamoDB pagination on list queries (fine at current data scale; matters once the catalog/order volume grows).
+- [x] ~~DynamoDB pagination on list queries~~ — done 2026-08-08 for the customer-facing product listing/search (the highest-traffic path). Real `Limit` + `ExclusiveStartKey` cursor pagination against GSI1, not a full-catalog fetch on every request — see `fetchProductPage` in `backend/src/lambda/api.js`. Price-sorted views (`price-low`/`price-high`) still do a full fetch-and-sort, since DynamoDB has no price-ordered index for products; deliberately scoped out, not forgotten (would need a new GSI). Admin Products/Orders/Users lists are untouched — lower traffic, smaller near-term payoff. Verified live: walked a real 28-product festival+category set end to end via curl and a real browser click-through (Next/Previous), confirmed no duplicate or skipped items across pages, and confirmed the "walked off the end" edge case (a narrow filter positioned early in table order can report more pages than truly exist) doesn't show a dead-end empty page — see [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md) for the full verification detail.
 - [ ] Frontend performance work (Zustand selectors, `React.memo` on list-heavy components).
 
 ---

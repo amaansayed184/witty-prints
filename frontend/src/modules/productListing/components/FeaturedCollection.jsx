@@ -15,25 +15,28 @@ export default function FeaturedCollection({
   title = "Featured Collection",
   isSubcategory = false,
   currentPage = 1,
-  totalPages = 1,
-  onPageChange = () => {},
-  totalItems = 0,
+  hasMore = false,
+  hasPrevious = false,
+  onNextPage = () => {},
+  onPreviousPage = () => {},
 }) {
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
   const { setCartOpen } = useNavigationStore();
 
   const visibleProducts = isSubcategory ? products : products.slice(0, visibleCount);
-  const hasMore = !isSubcategory && visibleCount < products.length;
+  // Cursor-based pagination (see ProductListingPage.jsx) has no cheap way to
+  // report a grand total across the whole result set, only "how many are on
+  // this page" — showing a fabricated total would be the same class of bug
+  // as the dashboard's invented growth percentages (see PROJECT_STATUS.md),
+  // so this only ever states what's actually known: this page's count.
+  const loadMoreAvailable = !isSubcategory && visibleCount < products.length;
   const totalShown = visibleProducts.length;
-  const totalAvail = isSubcategory ? totalItems : products.length;
 
   const handleLoadMore = () => {
     setVisibleCount((c) => Math.min(c + ITEMS_PER_PAGE, products.length));
   };
 
   const handleAddToCart = () => setCartOpen(true);
-
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
 
   return (
     <section className="w-full bg-white py-12 pb-16 max-sm:py-8 max-sm:pb-12" aria-label="Featured Collection">
@@ -48,9 +51,9 @@ export default function FeaturedCollection({
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <span className="text-[13px] text-zinc-400 font-sans max-sm:text-[12px]">
             {isSubcategory ? (
-              `Showing ${(currentPage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(currentPage * ITEMS_PER_PAGE, totalAvail)} of ${totalAvail} results`
+              `Showing ${totalShown} result${totalShown === 1 ? '' : 's'}${currentPage > 1 ? ` — page ${currentPage}` : ''}`
             ) : (
-              `Showing 1–${totalShown} of ${totalAvail} results`
+              `Showing 1–${totalShown} of ${products.length} results`
             )}
           </span>
 
@@ -80,41 +83,34 @@ export default function FeaturedCollection({
 
         {/* Pagination / Load More */}
         {isSubcategory ? (
-          totalPages > 1 && (
-            <div className="mt-12 flex justify-center items-center gap-2 select-none font-sans">
-              {currentPage > 1 && (
+          (hasPrevious || hasMore) && (
+            // Cursor-based pagination only ever knows "is there a next page"
+            // (a DynamoDB cursor, not a page count) — Previous/Next instead
+            // of numbered page buttons is inherent to that, not a shortcut;
+            // Previous re-fetches using a cursor already resolved from
+            // browsing forward, so it's still exact, just not instant-jump.
+            <div className="mt-12 flex justify-center items-center gap-3 select-none font-sans">
+              {hasPrevious && (
                 <button
-                  onClick={() => onPageChange(currentPage - 1)}
-                  className="w-8 h-8 rounded-lg border border-zinc-200 bg-white flex items-center justify-center text-xs font-semibold text-zinc-600 hover:border-zinc-400 cursor-pointer"
+                  onClick={onPreviousPage}
+                  className="h-8 px-4 rounded-lg border border-zinc-200 bg-white flex items-center justify-center text-xs font-semibold text-zinc-600 hover:border-zinc-400 cursor-pointer"
                 >
-                  ←
+                  ← Previous
                 </button>
               )}
-              {pages.map((page) => (
+              <span className="text-xs font-semibold text-zinc-500">Page {currentPage}</span>
+              {hasMore && (
                 <button
-                  key={page}
-                  onClick={() => onPageChange(page)}
-                  className={`w-8 h-8 rounded-lg border border-zinc-200 flex items-center justify-center text-xs font-semibold cursor-pointer ${
-                    page === currentPage
-                      ? 'bg-[#5e4da1] text-white'
-                      : 'bg-white text-zinc-600 hover:border-zinc-400'
-                  }`}
+                  onClick={onNextPage}
+                  className="h-8 px-4 rounded-lg border border-zinc-200 bg-white flex items-center justify-center text-xs font-semibold text-zinc-600 hover:border-zinc-400 cursor-pointer"
                 >
-                  {page}
-                </button>
-              ))}
-              {currentPage < totalPages && (
-                <button
-                  onClick={() => onPageChange(currentPage + 1)}
-                  className="w-8 h-8 rounded-lg border border-zinc-200 bg-white flex items-center justify-center text-xs font-semibold text-zinc-600 hover:border-zinc-400 cursor-pointer"
-                >
-                  →
+                  Next →
                 </button>
               )}
             </div>
           )
         ) : (
-          hasMore && (
+          loadMoreAvailable && (
             <div className="mt-10 flex justify-center">
               <button
                 onClick={handleLoadMore}

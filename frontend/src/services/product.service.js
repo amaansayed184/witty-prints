@@ -252,6 +252,7 @@ class ProductService {
     if (options.search) queryParams.append('search', options.search);
     if (options.sortBy) queryParams.append('sortBy', options.sortBy);
     if (options.page) queryParams.append('page', options.page.toString());
+    if (options.cursor) queryParams.append('cursor', options.cursor);
     if (options.limit) queryParams.append('limit', options.limit.toString());
 
     const queryString = queryParams.toString();

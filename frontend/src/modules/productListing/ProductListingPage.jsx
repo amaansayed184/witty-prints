@@ -153,9 +153,22 @@ export default function ProductListingPage() {
   const [productsList, setProductsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
+  // Cursor-based pagination (see backend api.js's fetchProductPage) has no
+  // cheap "total page count" — only "here's a cursor for the next page".
+  // pageIndex (0-based) tracks how far we've browsed forward; cursorStack[i]
+  // holds the cursor that was resolved for reaching page i+2, so Previous
+  // can re-fetch an already-known page instead of needing a page number.
+  const [pageIndex, setPageIndex] = useState(0);
+  const [cursorStack, setCursorStack] = useState([]);
+  const [hasMore, setHasMore] = useState(false);
+  // Once we've actually walked off the end and bounced back (see
+  // fetchNonEmptyPage below), remember which page that was. Bouncing back
+  // re-fetches that page directly, which on its own always reports
+  // hasMore:true again (a direct fetch of the real last page can't tell the
+  // difference from a DynamoDB cursor alone — that's exactly why walking
+  // forward was needed to find out) — this is what keeps the Next button
+  // correctly hidden despite that re-fetch re-raising hasMore.
+  const [confirmedLastPageIndex, setConfirmedLastPageIndex] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
   // True when browsing a real category (e.g. /categories/romper) across
   // every festival at once — the product grid renders as festival-grouped
@@ -177,10 +190,15 @@ export default function ProductListingPage() {
     'janmashtami', 'independence-day', 'new-year', 'fathers-day', 'bakrid'
   ]);
 
-  // Reset page to 1 when URL slugs change
+  // Reset pagination when URL slugs change
   useEffect(() => {
-    setCurrentPage(1);
+    setPageIndex(0);
+    setCursorStack([]);
+    setConfirmedLastPageIndex(null);
   }, [categorySlug, subcategorySlug, slug]);
+
+  const goToNextPage = () => setPageIndex((i) => i + 1);
+  const goToPreviousPage = () => setPageIndex((i) => Math.max(0, i - 1));
 
   useEffect(() => {
     setLoading(true);
@@ -192,32 +210,63 @@ export default function ProductListingPage() {
 
     if (subcategorySlug && categorySlug) {
       // e.g. /categories/relationship/onesie  or  /categories/relationship/romper
+      // The only genuinely-paginated view on this page — real DynamoDB
+      // cursor pagination, see backend api.js's fetchProductPage. pageIndex
+      // 0 = first page (no cursor); beyond that, cursorStack[pageIndex - 1]
+      // holds the cursor resolved the last time we moved forward past it.
       const isFest = FESTIVAL_SLUGS.has(categorySlug.toLowerCase());
       const { categorySlug: normCat, search: catSearch } = getCategoryOptions(subcategorySlug);
-      if (isFest) {
-        fetchAction = productService.getAllProducts({
-          festivalSlug: categorySlug,
-          categorySlug: normCat,
-          ...(catSearch ? { search: catSearch } : {}),
-          page: currentPage,
-          limit: 8
-        }).then(res => {
-          setTotalPages(res.pagination.totalPages || 1);
-          setTotalItems(res.pagination.total || 0);
+      const activeCursor = pageIndex === 0 ? undefined : cursorStack[pageIndex - 1];
+      const buildParams = (cursor) => ({
+        categorySlug: normCat,
+        ...(catSearch ? { search: catSearch } : {}),
+        cursor,
+        limit: 8,
+        ...(isFest ? { festivalSlug: categorySlug } : {}),
+      });
+
+      // A cursor page's `hasMore` reflects "DynamoDB hasn't finished
+      // scanning the table yet", not "more matches exist for this filter" —
+      // the backend bounds a single request's raw-item scan (see
+      // fetchProductPage's 25-batch cap), so a narrow category+festival
+      // filter positioned early in table order can still report hasMore
+      // after its real last page. Rather than show a dead-end empty grid
+      // with a Next button that goes nowhere, keep advancing through empty
+      // results here until real products turn up or hasMore genuinely goes
+      // false — capped so a truly pathological case can't hang the page.
+      const fetchNonEmptyPage = async (cursor, attemptsLeft) => {
+        const res = await productService.getAllProducts(buildParams(cursor));
+        if (res.products.length === 0 && res.pagination.hasMore && attemptsLeft > 0) {
+          return fetchNonEmptyPage(res.pagination.nextCursor, attemptsLeft - 1);
+        }
+        return res;
+      };
+
+      fetchAction = fetchNonEmptyPage(activeCursor, 5)
+        .then(res => {
+          if (res.products.length === 0) {
+            // Walked all the way off the end without finding another real
+            // match (pageIndex was already advanced past the last real
+            // page by the Next click that triggered this). Don't render an
+            // empty grid for it — snap back to the last real page instead.
+            setHasMore(false);
+            setPageIndex(i => {
+              const reverted = Math.max(0, i - 1);
+              setConfirmedLastPageIndex(reverted);
+              return reverted;
+            });
+            return null;
+          }
+          setHasMore(!!res.pagination.hasMore);
+          if (res.pagination.nextCursor) {
+            setCursorStack(prev => {
+              const next = [...prev];
+              next[pageIndex] = res.pagination.nextCursor;
+              return next;
+            });
+          }
           return res.products;
         });
-      } else {
-        fetchAction = productService.getAllProducts({
-          categorySlug: normCat,
-          ...(catSearch ? { search: catSearch } : {}),
-          page: currentPage,
-          limit: 8
-        }).then(res => {
-          setTotalPages(res.pagination.totalPages || 1);
-          setTotalItems(res.pagination.total || 0);
-          return res.products;
-        });
-      }
     } else if (categorySlug) {
       // e.g. /categories/relationship  or  /categories/romper
       const isFest = FESTIVAL_SLUGS.has(categorySlug.toLowerCase());
@@ -236,7 +285,6 @@ export default function ProductListingPage() {
           fetchAction = productService.getProductsByCategory(normCat);
         }
       }
-      setTotalPages(1);
     } else if (slug) {
       // e.g. /theme/relationship
       const isFest = FESTIVAL_SLUGS.has(slug.toLowerCase());
@@ -252,18 +300,21 @@ export default function ProductListingPage() {
           fetchAction = productService.getProductsByCategory(normCat);
         }
       }
-      setTotalPages(1);
     } else {
       fetchAction = productService.getAllProducts({ limit: 100 }).then(res => res.products);
-      setTotalPages(1);
     }
 
     fetchAction
       .then(products => {
-        setProductsList(products);
-        if (!isSubcategory) {
-          setTotalItems(products.length);
+        // null is the "walked off the end, already snapping pageIndex back"
+        // sentinel from the subcategory branch above — the reverted
+        // pageIndex will trigger its own re-fetch, so leave the current
+        // list alone rather than briefly flashing it empty.
+        if (products === null) {
+          setLoading(false);
+          return;
         }
+        setProductsList(products);
         setLoading(false);
       })
       .catch(err => {
@@ -271,7 +322,7 @@ export default function ProductListingPage() {
         setError(err);
         setLoading(false);
       });
-  }, [categorySlug, subcategorySlug, slug, currentPage, retryCount]);
+  }, [categorySlug, subcategorySlug, slug, pageIndex, retryCount]);
 
   // Stable per productsList load — recomputing on every render (e.g. while
   // paginating elsewhere on the page) would visually reshuffle this section
@@ -309,10 +360,11 @@ export default function ProductListingPage() {
           products={productsList}
           title={subcatTitle}
           isSubcategory={true}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-          totalItems={totalItems}
+          currentPage={pageIndex + 1}
+          hasMore={hasMore && pageIndex !== confirmedLastPageIndex}
+          hasPrevious={pageIndex > 0}
+          onNextPage={goToNextPage}
+          onPreviousPage={goToPreviousPage}
         />
       </div>
     );

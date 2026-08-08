@@ -49,6 +49,28 @@ async function queryGSI1(gsi1pk, gsi1skPrefix) {
   return result.Items || [];
 }
 
+// Single-page GSI1 query with real DynamoDB Limit + ExclusiveStartKey, for
+// cursor-based pagination callers (see fetchProductPage in api.js). Unlike
+// queryGSI1 above, this does NOT drain every page automatically — the
+// caller controls how many raw pages to fetch.
+async function queryGSI1Page(gsi1pk, gsi1skPrefix, { limit, exclusiveStartKey, filterExpression, filterValues, filterNames } = {}) {
+  const params = {
+    TableName: MAIN_TABLE,
+    IndexName: 'GSI1',
+    KeyConditionExpression: gsi1skPrefix ? 'GSI1PK = :pk AND begins_with(GSI1SK, :sk)' : 'GSI1PK = :pk',
+    ExpressionAttributeValues: { ':pk': gsi1pk, ...(filterValues || {}) },
+  };
+  if (gsi1skPrefix) params.ExpressionAttributeValues[':sk'] = gsi1skPrefix;
+  if (limit) params.Limit = limit;
+  if (exclusiveStartKey) params.ExclusiveStartKey = exclusiveStartKey;
+  if (filterExpression) {
+    params.FilterExpression = filterExpression;
+    if (filterNames) params.ExpressionAttributeNames = filterNames;
+  }
+  const result = await docClient.send(new QueryCommand(params));
+  return { items: result.Items || [], lastEvaluatedKey: result.LastEvaluatedKey || null };
+}
+
 async function queryGSI2(gsi2pk, gsi2skPrefix) {
   const params = {
     TableName: MAIN_TABLE,
@@ -104,6 +126,6 @@ async function scanTable(tableName, filterExpression, expressionValues, expressi
 
 module.exports = {
   getItem, putItem, deleteItem, updateItem, scanTable,
-  queryByPK, queryGSI1, queryGSI2, queryGSI3,
+  queryByPK, queryGSI1, queryGSI1Page, queryGSI2, queryGSI3,
   MAIN_TABLE, CART_TABLE,
 };

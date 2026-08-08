@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { getItem, putItem, deleteItem, updateItem, queryByPK, queryGSI1, queryGSI2, queryGSI3, MAIN_TABLE, CART_TABLE } = require('./query');
+const { getItem, putItem, deleteItem, updateItem, queryByPK, queryGSI1, queryGSI1Page, queryGSI2, queryGSI3, MAIN_TABLE, CART_TABLE } = require('./query');
 const { getUserId, requireAdmin } = require('./authz');
 const razorpay = require('./razorpay');
 const { sendOrderConfirmationEmail } = require('./email');
@@ -298,67 +298,162 @@ exports.handler = async (event) => {
 // PRODUCT HANDLERS
 // ═══════════════════════════════════════════════════════════════
 
-async function handleListProducts(params = {}) {
-  // Support both param naming conventions: 
-  // Frontend sends festivalSlug/categorySlug, backend uses festival/category
-  const { category, festival, search, page = 1, limit = 20, sort = 'newest', festivalSlug, categorySlug } = params;
-  const effectiveFestival = festival || festivalSlug || '';
-  const effectiveCategory = category || categorySlug || '';
+function mapProductSummary(p) {
+  return {
+    id: p.PK?.replace('PRODUCT#', ''),
+    slug: p.slug,
+    name: p.name,
+    shortDescription: p.shortDescription,
+    sku: p.sku,
+    basePrice: p.basePrice,
+    salePrice: p.salePrice,
+    festival: p.festival,
+    category: p.category,
+    colors: p.colors,
+    gender: p.gender,
+    ageGroup: p.ageGroup,
+    featured: p.featured,
+    trending: p.trending,
+    featuredImage: p.featuredImage,
+    images: p.images,
+    rating: p.rating || 0,
+    reviewCount: p.reviewCount || 0,
+  };
+}
 
-  // Always start from the real product records (TYPE#PRODUCT), never the
-  // CATEGORY#/FESTIVAL# GSI1PK space — those only ever hold the thin
-  // CATEGORY_PRODUCT/FESTIVAL_PRODUCT junction rows (productId + slug, no
-  // name/price/images/status), not the product itself. Querying that index
-  // and treating the results as product records returned zero results for
-  // every category/festival filter — a real, previously-undetected bug,
-  // caught live once the catalog actually had festival-tagged products to
-  // filter. Filtering the full product set in memory also fixes the
-  // category+festival-together case for free (previously mutually
-  // exclusive), which the "all Rompers across every festival" view needs.
-  let items = await queryGSI1('TYPE#PRODUCT', 'PRODUCT#');
-  items = items.filter(i => i.status === 'active');
-  if (effectiveCategory) items = items.filter(i => i.category === effectiveCategory);
-  if (effectiveFestival) items = items.filter(i => i.festival === effectiveFestival);
+function encodeCursor(key) {
+  if (!key) return null;
+  return Buffer.from(JSON.stringify(key)).toString('base64');
+}
 
-  if (search) {
-    const q = search.toLowerCase();
-    items = items.filter(i =>
-      i.name?.toLowerCase().includes(q) ||
-      i.shortDescription?.toLowerCase().includes(q) ||
-      i.sku?.toLowerCase().includes(q)
-    );
+function decodeCursor(cursor) {
+  if (!cursor) return undefined;
+  try {
+    return JSON.parse(Buffer.from(cursor, 'base64').toString('utf8'));
+  } catch {
+    return undefined; // malformed/tampered cursor — just start from page 1
+  }
+}
+
+/**
+ * Real cursor-based pagination against GSI1 (TYPE#PRODUCT), using DynamoDB's
+ * own Limit + ExclusiveStartKey instead of fetching every matching product
+ * and slicing in memory. status/category/festival are pushed down as a real
+ * FilterExpression (cheap, exact-match attributes — category/festival are
+ * stored as canonical lowercase-hyphenated slugs, see the bulk-upload
+ * category-casing fix). `extraFilter` (free-text search) can't be pushed
+ * down — DynamoDB has no case-insensitive substring match — so it's applied
+ * in JS to each raw page instead.
+ *
+ * DynamoDB applies Limit BEFORE any filter, so a single raw page can come
+ * back with fewer post-filter matches than `limit` (nothing wrong, just
+ * genuinely fewer of what's left) — this loops to fetch more raw pages
+ * until either the target is reached or the query is exhausted. To keep
+ * cursors valid (never skip or double-return an item), a returned page
+ * always ends exactly at a real DynamoDB page boundary — it will never be
+ * trimmed mid-batch, so on a very well-matching batch a page can come back
+ * a little larger than `limit`, never smaller than what's actually left.
+ * Capped at 25 raw fetches so a very rare search term can't scan the whole
+ * table in one request.
+ */
+async function fetchProductPage({ category, festival, extraFilter, limit, cursor }) {
+  const filterParts = ['#status = :status'];
+  const filterNames = { '#status': 'status' };
+  const filterValues = { ':status': 'active' };
+  if (category) {
+    filterParts.push('#category = :category');
+    filterNames['#category'] = 'category';
+    filterValues[':category'] = category;
+  }
+  if (festival) {
+    filterParts.push('#festival = :festival');
+    filterNames['#festival'] = 'festival';
+    filterValues[':festival'] = festival;
   }
 
-  if (sort === 'price-low') items.sort((a, b) => (a.salePrice || a.basePrice) - (b.salePrice || b.basePrice));
-  else if (sort === 'price-high') items.sort((a, b) => (b.salePrice || b.basePrice) - (a.salePrice || a.basePrice));
-  else items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  let startKey = decodeCursor(cursor);
+  let collected = [];
+  let lastKey = null;
+  let attempts = 0;
 
-  const total = items.length;
-  const offset = (parseInt(page) - 1) * parseInt(limit);
-  const paginated = items.slice(offset, offset + parseInt(limit));
+  while (collected.length < limit && attempts < 25) {
+    attempts++;
+    const { items, lastEvaluatedKey } = await queryGSI1Page('TYPE#PRODUCT', 'PRODUCT#', {
+      limit,
+      exclusiveStartKey: startKey,
+      filterExpression: filterParts.join(' AND '),
+      filterValues,
+      filterNames,
+    });
+    collected = collected.concat(extraFilter ? items.filter(extraFilter) : items);
+    lastKey = lastEvaluatedKey;
+    startKey = lastEvaluatedKey;
+    if (!lastEvaluatedKey) break; // query exhausted, nothing more to fetch
+  }
+
+  return { items: collected, nextCursor: encodeCursor(lastKey), hasMore: !!lastKey };
+}
+
+async function handleListProducts(params = {}) {
+  // Support both param naming conventions:
+  // Frontend sends festivalSlug/categorySlug, backend uses festival/category
+  const { category, festival, search, page, limit = 20, sort = 'newest', festivalSlug, categorySlug, cursor } = params;
+  const effectiveFestival = festival || festivalSlug || '';
+  const effectiveCategory = category || categorySlug || '';
+  const effectiveLimit = parseInt(limit) || 20;
+
+  // Price-sorted views need every matching item in memory to sort correctly
+  // — DynamoDB has no price-ordered index for products — so they keep the
+  // original full-fetch-then-slice behavior with numbered-page pagination.
+  // Real cursor pagination below only covers the default/newest view; see
+  // PRODUCTION_CHECKLIST.md for why price-sort is excluded.
+  if (sort === 'price-low' || sort === 'price-high') {
+    let items = await queryGSI1('TYPE#PRODUCT', 'PRODUCT#');
+    items = items.filter(i => i.status === 'active');
+    if (effectiveCategory) items = items.filter(i => i.category === effectiveCategory);
+    if (effectiveFestival) items = items.filter(i => i.festival === effectiveFestival);
+    if (search) {
+      const q = search.toLowerCase();
+      items = items.filter(i =>
+        i.name?.toLowerCase().includes(q) ||
+        i.shortDescription?.toLowerCase().includes(q) ||
+        i.sku?.toLowerCase().includes(q)
+      );
+    }
+    if (sort === 'price-low') items.sort((a, b) => (a.salePrice || a.basePrice) - (b.salePrice || b.basePrice));
+    else items.sort((a, b) => (b.salePrice || b.basePrice) - (a.salePrice || a.basePrice));
+
+    const effectivePage = parseInt(page) || 1;
+    const total = items.length;
+    const offset = (effectivePage - 1) * effectiveLimit;
+    const paginated = items.slice(offset, offset + effectiveLimit);
+    return respond(200, {
+      products: paginated.map(mapProductSummary),
+      pagination: { total, page: effectivePage, limit: effectiveLimit, totalPages: Math.ceil(total / effectiveLimit) },
+    });
+  }
+
+  // Default/"newest" view — real DynamoDB cursor pagination. Note: GSI1SK is
+  // PRODUCT#<sku>, not date-based — there's no date-sorted index for
+  // products, so cursor-paginated order follows SKU order, not true
+  // createdAt order. Doesn't change what's shown today in practice: the
+  // live catalog was bulk-imported in one batch, so createdAt was already
+  // near-identical across all 448 products. A true date-ordered cursor
+  // would need a new GSI keyed by createdAt — not done here.
+  const extraFilter = search ? (i) => {
+    const q = search.toLowerCase();
+    return i.name?.toLowerCase().includes(q) ||
+      i.shortDescription?.toLowerCase().includes(q) ||
+      i.sku?.toLowerCase().includes(q);
+  } : null;
+
+  const { items, nextCursor, hasMore } = await fetchProductPage({
+    category: effectiveCategory, festival: effectiveFestival, extraFilter, limit: effectiveLimit, cursor,
+  });
 
   return respond(200, {
-    products: paginated.map(p => ({
-      id: p.PK?.replace('PRODUCT#', ''),
-      slug: p.slug,
-      name: p.name,
-      shortDescription: p.shortDescription,
-      sku: p.sku,
-      basePrice: p.basePrice,
-      salePrice: p.salePrice,
-      festival: p.festival,
-      category: p.category,
-      colors: p.colors,
-      gender: p.gender,
-      ageGroup: p.ageGroup,
-      featured: p.featured,
-      trending: p.trending,
-      featuredImage: p.featuredImage,
-      images: p.images,
-      rating: p.rating || 0,
-      reviewCount: p.reviewCount || 0,
-    })),
-    pagination: { total, page: parseInt(page), limit: parseInt(limit), totalPages: Math.ceil(total / parseInt(limit)) },
+    products: items.map(mapProductSummary),
+    pagination: { limit: effectiveLimit, nextCursor, hasMore },
   });
 }
 
@@ -1018,33 +1113,34 @@ async function handleGetRecentlyViewed(userId) {
 // ═══════════════════════════════════════════════════════════════
 
 async function handleSearch(params = {}) {
-  const { q, page = 1, limit = 20 } = params;
-  if (!q) return respond(200, { products: [], total: 0 });
+  const { q, limit = 20, cursor } = params;
+  const effectiveLimit = parseInt(limit) || 20;
+  if (!q) return respond(200, { products: [], query: q, pagination: { limit: effectiveLimit, nextCursor: null, hasMore: false } });
 
-  const allProducts = await queryGSI1('TYPE#PRODUCT', 'PRODUCT#');
+  // Same fetch-refill cursor mechanism as handleListProducts, but keeps this
+  // endpoint's own original 5-field match (name/shortDescription/category/
+  // festival/tags) rather than the 3-field one used for the products-list
+  // search box — these were already two different search behaviors before
+  // this change, not unified here to avoid silently narrowing what /search
+  // matches.
   const query = q.toLowerCase();
+  const extraFilter = (p) =>
+    p.name?.toLowerCase().includes(query) ||
+    p.shortDescription?.toLowerCase().includes(query) ||
+    p.category?.toLowerCase().includes(query) ||
+    p.festival?.toLowerCase().includes(query) ||
+    p.tags?.some(t => t.toLowerCase().includes(query));
 
-  const matched = allProducts.filter(p =>
-    p.status === 'active' && (
-      p.name?.toLowerCase().includes(query) ||
-      p.shortDescription?.toLowerCase().includes(query) ||
-      p.category?.toLowerCase().includes(query) ||
-      p.festival?.toLowerCase().includes(query) ||
-      p.tags?.some(t => t.toLowerCase().includes(query))
-    )
-  );
-
-  const offset = (parseInt(page) - 1) * parseInt(limit);
-  const paginated = matched.slice(offset, offset + parseInt(limit));
+  const { items, nextCursor, hasMore } = await fetchProductPage({ extraFilter, limit: effectiveLimit, cursor });
 
   return respond(200, {
-    products: paginated.map(p => ({
+    products: items.map(p => ({
       id: p.PK?.replace('PRODUCT#', ''), slug: p.slug, name: p.name,
       shortDescription: p.shortDescription, salePrice: p.salePrice, basePrice: p.basePrice,
       featuredImage: p.featuredImage, colors: p.colors,
     })),
-    total: matched.length,
     query: q,
+    pagination: { limit: effectiveLimit, nextCursor, hasMore },
   });
 }
 
