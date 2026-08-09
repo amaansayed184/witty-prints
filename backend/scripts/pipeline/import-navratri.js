@@ -112,6 +112,20 @@ function isBundleFolder(designFolder) {
  * class of issue found earlier this project) and replaces it with the
  * product's real, verified category.
  */
+// Genuine spelling typos in the source folder names, not a structural
+// artifact like the garment-type suffixes above — fixed on explicit
+// instruction, kept separate from the structural cleanup since correcting
+// wording is a content call, not a technical one. Matched case-insensitively
+// as a whole word so this doesn't accidentally clip a legitimate substring.
+const WORD_TYPO_FIXES = {
+  goddesss: 'Goddess',
+  frist: 'First',
+};
+
+function fixTypos(name) {
+  return name.replace(/\b\w+\b/g, (word) => WORD_TYPO_FIXES[word.toLowerCase()] || word);
+}
+
 function cleanDesignName(rawFolderName, categoryDisplayName) {
   let name = rawFolderName.replace(/_/g, ' ');
   name = name.replace(/\s*-?\s*customi[sz]e.*$/i, '');
@@ -122,6 +136,7 @@ function cleanDesignName(rawFolderName, categoryDisplayName) {
     .split(' ')
     .map((w) => (w.length ? w.charAt(0).toUpperCase() + w.slice(1) : w))
     .join(' ');
+  name = fixTypos(name);
   return `${name} Customized ${categoryDisplayName}`;
 }
 
