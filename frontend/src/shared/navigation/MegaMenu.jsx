@@ -15,7 +15,7 @@ export default function MegaMenu({ isOpen, onClose }) {
     { name: "Raksha Bandhan", desc: "Siblings themed matching sets", date: "Aug 2026", color: "from-pink-500 to-rose-500" },
     { name: "Eid", desc: "Festive family matching apparel", date: "Apr 2026", color: "from-teal-600 to-emerald-600" },
     { name: "Janmashtami", desc: "Little Krishna themed baby wear", date: "Aug 2026", color: "from-sky-500 to-indigo-500" },
-    { name: "Navratri", desc: "Dandiya night personalized collection", date: "Oct 2026", color: "from-orange-600 to-rose-600" },
+    { name: "Navratri", desc: "Dandiya night personalized collection", date: "Oct 2026", color: "from-orange-600 to-rose-600", slug: "navratri", logo: "/logos/Happy-Navratri.png" },
     { name: "Independence Day", desc: "Tricolour proud graphic tees", date: "Aug 15", color: "from-orange-400 to-emerald-500" },
     { name: "New Year", desc: "Start the year with personalized designs", date: "Jan 1", color: "from-blue-600 to-violet-600" },
     { name: "Birthday", desc: "Milestone custom birthday tees & onesies", date: "Year-Round", color: "from-pink-500 to-violet-500" },

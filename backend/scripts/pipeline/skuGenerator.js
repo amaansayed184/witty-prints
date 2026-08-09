@@ -32,6 +32,16 @@ const FESTIVALS = {
   'bakra eid': { skuPrefix: 'BAKRAEID', slug: 'bakrid', name: 'Bakra Eid', imageOrder: 'main-first' },
   'ramadan eid': { skuPrefix: 'RAMADANEID', slug: 'ramadan', name: 'Ramadan Eid', imageOrder: 'main-first' },
   'Mothers Day': { skuPrefix: 'MOTHERSDAY', slug: 'mothers-day', name: "Mother's Day", imageOrder: 's1-first' },
+  // Navratri: no CSV, no color subfolders at all (every design is a single
+  // white garment) — content/Navratri/<Category>/<Design>/ instead, handled
+  // by its own script (import-navratri.js) rather than the CSV-driven
+  // contentScanner/manifestBuilder/masterCatalogBuilder path. imageOrder is
+  // 'main-first': the bare-named image (no numeric suffix) is the real
+  // product shot for every design except the "9 Days" bundle listing, where
+  // it's a deliberate marketing collage of all 9 designs — that's correct
+  // for a bundle's own featured image, not a bug like the Bakra Eid T-shirt
+  // case above.
+  'navratri': { skuPrefix: 'NAVRATRI', slug: 'navratri', name: 'Navratri', imageOrder: 'main-first' },
 };
 
 // Category folder -> { skuPrefix, slug (matches the existing admin-panel /

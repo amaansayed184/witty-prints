@@ -45,6 +45,12 @@ const FESTIVAL_META = {
     productLabel: 'Ramadan Eid Outfits',
     stockCount: 19,
   },
+  navratri: {
+    heading: 'Navratri Baby Outfits Shop By Product',
+    bannerImage: '/shop by product/Navratri-1536x683.jpg',
+    productLabel: 'Navratri Outfits',
+    stockCount: 22,
+  },
 };
 
 // Occasion slug → thumbnail subfolder name under
@@ -56,6 +62,7 @@ const OCCASION_THUMB_FOLDERS = {
   ramadan: 'ramadan eid',
   'mothers-day': 'mothers day',
   relationship: 'relationship',
+  navratri: 'navratri',
 };
 
 const PRODUCT_TYPES = [
@@ -64,6 +71,14 @@ const PRODUCT_TYPES = [
   { id: 'sleep-suit', label: 'Sleep Suit', slug: 'sleep-suit', file: 'newsleepsuit.png' },
   { id: 't-shirt', label: 'Tshirt', slug: 't-shirt', file: 'newtshirt.png' },
 ];
+
+// Occasions whose thumbnail folder doesn't have every PRODUCT_TYPES icon —
+// Navratri's content has no Sleep Suit category at all (confirmed against
+// both content/Navratri/ and public/thumnails for shop by product/navratri/,
+// neither has one), so showing that tile would just 404.
+const OCCASION_MISSING_CATEGORIES = {
+  navratri: ['sleep-suit'],
+};
 
 // Generic fallback for festivals without dedicated local product-type photos.
 const GENERIC_CATEGORY_SLIDES = [
@@ -76,7 +91,8 @@ const GENERIC_CATEGORY_SLIDES = [
 function getCategorySlides(occasionSlug) {
   const folder = OCCASION_THUMB_FOLDERS[occasionSlug];
   if (!folder) return GENERIC_CATEGORY_SLIDES;
-  return PRODUCT_TYPES.map((type) => ({
+  const missing = OCCASION_MISSING_CATEGORIES[occasionSlug] || [];
+  return PRODUCT_TYPES.filter((type) => !missing.includes(type.slug)).map((type) => ({
     id: type.id,
     label: type.label,
     slug: type.slug,
@@ -93,6 +109,7 @@ const FESTIVAL_DISPLAY_NAMES = {
   bakrid: 'Bakra Eid',
   ramadan: 'Ramadan Eid',
   'mothers-day': "Mother's Day",
+  navratri: 'Navratri',
 };
 
 function festivalDisplayName(slug) {

@@ -1,45 +1,27 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { Container } from '../../../shared/components';
+import productService from '../../../../services/product.service';
 
-const monthlyPromoProducts = [
-  {
-    id: 'eid-onesie',
-    name: '9 days Navratri Outfit Customize Onesie',
-    price: 5000.00,
-    salePrice: 4250.00,
-    image: 'https://festival.wittyprints.in/wp-content/uploads/2026/07/White-Onesie__Bakreid-Designs-6-1-1024x1024.jpg',
-    tag: '-20%',
-    rating: 0,
-  },
-  {
-    id: 'eid-romper',
-    name: '9 days Navratri Outfit Customize Sleep Suit',
-    price: 5000.00,
-    salePrice: 4250.00,
-    image: 'https://festival.wittyprints.in/wp-content/uploads/2026/07/White-Romper__Bakreid-Designs-6-1-1024x1024.jpg',
-    tag: '-20%',
-    rating: 0,
-  },
-  {
-    id: 'eid-sleepsuit',
-    name: '9 days Navratri Outfit Customize T shirt',
-    price: 5000.00,
-    salePrice: 4250.00,
-    image: 'https://festival.wittyprints.in/wp-content/uploads/2026/07/White-Sleep-Suit__Bakreid-Designs-6-1-1024x1024.jpg',
-    tag: '-20%',
-    rating: 0,
-  },
-];
+// Real "9 Days Navratri Outfit Set" products (backend/scripts/pipeline/
+// import-navratri.js), one per category — replaces what used to be 3
+// hardcoded fake products (fake ids that matched no real route, invented
+// festival.wittyprints.in — the old WordPress domain — image URLs, and a
+// "-20%" tag that didn't even match its own hardcoded price math). This
+// section is meant to be manually swapped to whichever bundle is the
+// current month's real campaign — Navratri's slugs are hardcoded here for
+// that same reason the old stub was hardcoded, just with real data instead
+// of invented data.
+const CAMPAIGN_PRODUCT_SLUGS = ['navratri-onesie-2100', 'navratri-romper-2100', 'navratri-tshirt-2100'];
 
 /* Compact campaign card — matches reference WooCommerce mini-card style */
 function CampaignCard({ product }) {
-  const { id, name, price, salePrice, image, tag, rating } = product;
+  const { slug, name, price, salePrice, image, tag, rating } = product;
 
   return (
     <Link
-      to={`/products/${id}`}
+      to={`/product/${slug}`}
       className="group bg-white rounded-[14px] shadow-[0_1px_6px_rgba(0,0,0,0.07)] hover:shadow-[0_3px_12px_rgba(0,0,0,0.11)] transition-shadow duration-250 flex flex-col overflow-hidden select-none"
     >
       {/* Image */}
@@ -90,6 +72,38 @@ function CampaignCard({ product }) {
 }
 
 export default function MonthlyCampaign() {
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(CAMPAIGN_PRODUCT_SLUGS.map((slug) => productService.getProductBySlug(slug)))
+      .then((results) => {
+        if (cancelled) return;
+        setProducts(results.filter(Boolean).map((p) => {
+          const discount = p.originalPrice > p.price
+            ? `-${Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)}%`
+            : null;
+          return {
+            slug: p.slug,
+            name: p.title,
+            price: p.originalPrice,
+            salePrice: p.price,
+            image: p.colors?.white?.featuredImage || '',
+            tag: discount,
+            rating: p.rating,
+          };
+        }));
+      })
+      .catch((err) => {
+        // Real products failed to load — show nothing rather than fall back
+        // to fake data (see the file header on why that's the one thing not
+        // to do here again).
+        console.error('MonthlyCampaign: failed to load campaign products', err);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (products.length === 0) return null;
 
   return (
     <section className="py-8 sm:py-10 bg-white" aria-label="Monthly Milestone Campaign">
@@ -120,8 +134,8 @@ export default function MonthlyCampaign() {
 
             {/* Compact Product Cards Row */}
             <div className="grid grid-cols-3 gap-2.5 w-full">
-              {monthlyPromoProducts.map((prod) => (
-                <CampaignCard key={prod.id} product={prod} />
+              {products.map((prod) => (
+                <CampaignCard key={prod.slug} product={prod} />
               ))}
             </div>
 
