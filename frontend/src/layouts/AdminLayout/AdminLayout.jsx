@@ -1,14 +1,45 @@
-import { useState } from 'react';
-import { Outlet, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useNavigationStore } from '../../modules/shared/store/navigationStore';
+import { useAdminOrdersStore } from '../../modules/admin/store/adminOrdersStore';
 import AdminSidebar from '../../modules/admin/components/AdminSidebar';
-import { Store, Bell, Search, LogOut, ChevronDown } from 'lucide-react';
+import { Store, Bell, Search, LogOut, ChevronDown, Package } from 'lucide-react';
+
+function timeAgo(iso) {
+  if (!iso) return '';
+  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
 
 export default function AdminLayout() {
   const { user, logout } = useNavigationStore();
+  const { unreadOrders, fetchUnreadOrders, markOrderViewed } = useAdminOrdersStore();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const navigate = useNavigate();
 
   // Auth is guaranteed by AdminGuard — no redirect needed here
+
+  useEffect(() => {
+    fetchUnreadOrders();
+    // Light polling so the badge reflects new orders without a manual
+    // refresh — cheap (one filtered list fetch) and bounded, not a
+    // websocket/real-time push, which is more infrastructure than a launch
+    // MVP needs for this.
+    const interval = setInterval(fetchUnreadOrders, 60000);
+    return () => clearInterval(interval);
+  }, [fetchUnreadOrders]);
+
+  function handleOpenNotification(order) {
+    markOrderViewed(order);
+    setShowNotifications(false);
+    navigate('/admin/orders');
+  }
 
   return (
     <div className="flex min-h-screen bg-zinc-50">
@@ -40,10 +71,70 @@ export default function AdminLayout() {
                 <span className="hidden sm:inline">View Store</span>
               </Link>
 
-              <button className="relative p-2 text-zinc-400 hover:text-brand-600 hover:bg-brand-50 rounded-xl transition-colors">
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className="relative p-2 text-zinc-400 hover:text-brand-600 hover:bg-brand-50 rounded-xl transition-colors"
+                >
+                  <Bell className="w-5 h-5" />
+                  {unreadOrders.length > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-red-500 rounded-full ring-2 ring-white">
+                      {unreadOrders.length > 9 ? '9+' : unreadOrders.length}
+                    </span>
+                  )}
+                </button>
+
+                {showNotifications && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setShowNotifications(false)} />
+                    <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-xl shadow-lg border border-zinc-100 py-2 z-20">
+                      <div className="px-4 py-2 border-b border-zinc-100 flex items-center justify-between">
+                        <p className="text-sm font-semibold text-zinc-800">New Orders</p>
+                        {unreadOrders.length > 0 && (
+                          <span className="text-xs text-zinc-400">{unreadOrders.length} unread</span>
+                        )}
+                      </div>
+                      <div className="max-h-80 overflow-y-auto">
+                        {unreadOrders.length === 0 ? (
+                          <p className="px-4 py-6 text-sm text-zinc-400 text-center">You're all caught up</p>
+                        ) : (
+                          unreadOrders.map((order) => (
+                            <button
+                              key={order.PK}
+                              onClick={() => handleOpenNotification(order)}
+                              className="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-brand-50 transition-colors"
+                            >
+                              <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center shrink-0">
+                                <Package className="w-4 h-4 text-green-600" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-bold text-zinc-800 truncate">
+                                  {order.orderNumber || order.orderId} — ₹{(order.total || 0).toLocaleString()}
+                                </p>
+                                <p className="text-xs text-zinc-400 truncate">
+                                  {order.customerName || 'Customer'} · {timeAgo(order.createdAt)}
+                                </p>
+                              </div>
+                              <span className="w-2 h-2 mt-1.5 rounded-full bg-green-500 shrink-0" />
+                            </button>
+                          ))
+                        )}
+                      </div>
+                      {unreadOrders.length > 0 && (
+                        <div className="px-4 pt-2 border-t border-zinc-100">
+                          <Link
+                            to="/admin/orders"
+                            onClick={() => setShowNotifications(false)}
+                            className="block text-center text-xs font-medium text-brand-600 hover:text-brand-700 py-1.5"
+                          >
+                            View all orders
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
 
               {/* User Menu */}
               <div className="relative">

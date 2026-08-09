@@ -340,6 +340,10 @@ export const adminAPI = {
     method: 'PUT',
     body: JSON.stringify({ status }),
   }),
+  markOrderViewed: (orderId) => apiRequest(`/admin/orders/${orderId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ viewedByAdmin: true, viewedAt: new Date().toISOString() }),
+  }),
 
   // Users
   listUsers: ({ search, role, status } = {}) => {

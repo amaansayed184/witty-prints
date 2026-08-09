@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Search, Eye, X, Printer, Download } from 'lucide-react';
+import { Search, Eye, X, Printer, Download, Sparkles } from 'lucide-react';
 import { adminAPI } from '../../../services/api';
 import { printOrderInvoice } from '../../shared/utils/printInvoice';
 import { downloadCsv } from '../../shared/utils/exportCsv';
 import ViewPhotoButton from '../../shared/components/ViewPhotoButton';
+import { useAdminOrdersStore } from '../store/adminOrdersStore';
 
 const CSV_COLUMNS = [
   { label: 'Order Number', value: (o) => o.orderNumber || o.orderId },
@@ -46,6 +47,20 @@ export default function OrdersPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const markOrderViewed = useAdminOrdersStore((s) => s.markOrderViewed);
+
+  // WhatsApp-style: a new order is highlighted until an admin opens it, then
+  // it reverts to normal permanently (viewedByAdmin is stored on the order
+  // itself, see backend api.js's handleCheckout) — updates this page's own
+  // list optimistically and nudges the shared store so the header bell's
+  // unread count stays in sync without either needing to know about the other.
+  function handleOpenOrder(order) {
+    setSelectedOrder(order);
+    if (!order.viewedByAdmin) {
+      setOrders((prev) => prev.map((o) => (o === order ? { ...o, viewedByAdmin: true } : o)));
+      markOrderViewed(order);
+    }
+  }
 
   async function loadOrders() {
     try {
@@ -157,9 +172,26 @@ export default function OrdersPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {orders.map((order) => (
-                <tr key={order.PK} className="hover:bg-gray-50">
+                <tr
+                  key={order.PK}
+                  onClick={() => handleOpenOrder(order)}
+                  className={`cursor-pointer transition-colors ${
+                    order.viewedByAdmin === false ? 'bg-green-50 hover:bg-green-100' : 'hover:bg-gray-50'
+                  }`}
+                >
                   <td className="px-6 py-4 text-sm font-medium text-gray-900">
-                    {order.orderNumber || order.orderId || order.PK?.replace('ORDER#', '').substring(0, 12)}
+                    <div className="flex items-center gap-2">
+                      {order.viewedByAdmin === false && (
+                        <span
+                          title="New — not yet viewed"
+                          className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-green-700 bg-green-100 rounded-full"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          New
+                        </span>
+                      )}
+                      {order.orderNumber || order.orderId || order.PK?.replace('ORDER#', '').substring(0, 12)}
+                    </div>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600">
                     {order.customerName || order.userId?.substring(0, 12) + '...'}
@@ -181,7 +213,7 @@ export default function OrdersPage() {
                   </td>
                   <td className="px-6 py-4">
                     <button
-                      onClick={() => setSelectedOrder(order)}
+                      onClick={(e) => { e.stopPropagation(); handleOpenOrder(order); }}
                       className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg"
                     >
                       <Eye className="w-4 h-4" />

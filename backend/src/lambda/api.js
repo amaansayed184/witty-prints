@@ -775,6 +775,9 @@ async function handleCheckout(body, event, userId) {
     razorpayOrderId,
     orderNumber: `WP${orderId.slice(-6)}`,
     createdAt: new Date().toISOString(),
+    // Admin-panel "unread" tracking — set true via PUT /admin/orders/:id
+    // (see OrdersPage.jsx) the first time an admin opens this order's detail.
+    viewedByAdmin: false,
   };
 
   await putItem(MAIN_TABLE, order);
