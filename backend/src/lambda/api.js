@@ -1295,6 +1295,13 @@ async function handleAdminRoute(pathSegments, httpMethod, body, params, event) {
           o.customerEmail?.toLowerCase().includes(q)
         );
       }
+      // Never explicitly sorted before — GSI1SK is ORDER#<orderId>, and
+      // orderId starts with a millisecond timestamp, so unsorted results
+      // came back in ascending (oldest-first) order by accident, putting
+      // brand new orders at the bottom of the admin list. The customer-
+      // facing "My Orders" list (handleListOrders) already does this same
+      // sort; this was just missing here.
+      orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
       return respond(200, { orders });
     }
     if (httpMethod === 'PUT' && pathSegments.length === 2) {
