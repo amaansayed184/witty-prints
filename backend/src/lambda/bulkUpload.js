@@ -5,7 +5,9 @@ const { putItem, MAIN_TABLE } = require('./query');
 const s3 = new S3Client({ region: process.env.AWS_REGION });
 const IMAGES_BUCKET = process.env.IMAGES_BUCKET;
 
-const headers = {
+const { resolveOrigin } = require('./cors');
+
+let headers = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': process.env.SITE_URL,
   'Access-Control-Allow-Headers': 'Content-Type,Authorization',
@@ -25,6 +27,7 @@ const respond = (statusCode, body) => ({
  * and creates all products + category/festival references in DynamoDB.
  */
 exports.handler = async (event) => {
+  headers = { ...headers, 'Access-Control-Allow-Origin': resolveOrigin(event) };
   if (event.httpMethod === 'OPTIONS') return respond(200, {});
 
   const body = JSON.parse(event.body || '{}');

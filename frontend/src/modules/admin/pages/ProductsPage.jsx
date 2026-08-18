@@ -12,6 +12,7 @@ const FESTIVALS = [
   { value: 'ramadan', label: 'Ramadan Eid' },
   { value: 'mothers-day', label: "Mother's Day" },
   { value: 'relationship', label: 'Relationship' },
+  { value: 'navratri', label: 'Navratri' },
 ];
 
 /**

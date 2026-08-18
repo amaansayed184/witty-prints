@@ -19,7 +19,13 @@ const { handler: imageUploadHandler } = require('./imageUpload');
 const { handler: bulkUploadHandler } = require('./bulkUpload');
 
 // ── Response helpers ──
-const headers = {
+const { resolveOrigin } = require('./cors');
+
+// Reassigned per-invocation at the top of exports.handler — respond()/error()
+// below close over this binding, so every response in a given invocation
+// picks up that invocation's resolved origin. See cors.js for why a single
+// static origin is no longer enough.
+let headers = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': process.env.SITE_URL,
   'Access-Control-Allow-Headers': 'Content-Type,Authorization',
@@ -95,6 +101,7 @@ async function rewardPointsForOrder(userId, total) {
 
 // ── Router ──
 exports.handler = async (event) => {
+  headers = { ...headers, 'Access-Control-Allow-Origin': resolveOrigin(event) };
   const { httpMethod, path, queryStringParameters, body } = event;
   const pathSegments = path.replace(/^\/(?:api\/)?v1\/?/, '').split('/').filter(Boolean);
 

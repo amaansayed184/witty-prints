@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Local tool config — not part of the project
+.claude/
+.freebuff/
+.hermes/
+
+# Raw source content — large local staging area for the image pipeline,
+# already uploaded to S3; never meant to be committed.
+content/
+
+# Pipeline run artifacts — regenerable, not source
+backend/scripts/pipeline/output/
+backend/scripts/pipeline/upload-cache*.json
+backend/scripts/pipeline-main-run.log
+backend/scripts/pipeline/import-main-run.log
+backend/scripts/backups/
+upload_cache.json
+upload.log
+upload.err
+*_image_urls.csv
+image_urls.csv
+
+# OS/editor cruft
+.DS_Store
+Thumbs.db

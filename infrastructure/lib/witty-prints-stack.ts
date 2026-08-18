@@ -10,11 +10,19 @@ import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as cr from 'aws-cdk-lib/custom-resources';
+import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import { Construct } from 'constructs';
 import * as path from 'path';
 
+export interface WittyPrintsStackProps extends cdk.StackProps {
+  // Issued in us-east-1 by CertificateStack (bin/app.ts) — CloudFront requires
+  // this regardless of which region this stack itself runs in. Optional so
+  // the stack still deploys standalone (e.g. before the cert exists yet).
+  certificate?: acm.ICertificate;
+}
+
 export class WittyPrintsStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+  constructor(scope: Construct, id: string, props?: WittyPrintsStackProps) {
     super(scope, id, props);
 
     // ═══════════════════════════════════════════════════════════════
@@ -84,7 +92,7 @@ export class WittyPrintsStack extends cdk.Stack {
     // for the images-bucket circular dependency) is already fully written
     // and was verified via `cdk synth` and a real changeset diff before
     // both attempts; nothing else needs to change.
-    const CLOUDFRONT_ENABLED = false;
+    const CLOUDFRONT_ENABLED = true;
 
     // Frontend static site bucket. When CloudFront is enabled it's served
     // exclusively through the distribution below (BLOCK_ALL, no direct
@@ -162,6 +170,13 @@ export class WittyPrintsStack extends cdk.Stack {
           { httpStatus: 403, responsePagePath: '/index.html', responseHttpStatus: 200, ttl: cdk.Duration.minutes(5) },
           { httpStatus: 404, responsePagePath: '/index.html', responseHttpStatus: 200, ttl: cdk.Duration.minutes(5) },
         ],
+        // Custom-domain aliases only when a certificate is actually attached —
+        // adding domainNames without one would break the distribution
+        // (CloudFront requires a matching cert for any alternate domain name).
+        ...(props?.certificate ? {
+          domainNames: ['wittyprints.in', '*.wittyprints.in'],
+          certificate: props.certificate,
+        } : {}),
         httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
         minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
         priceClass: cloudfront.PriceClass.PRICE_CLASS_200, // edge locations in India + Asia
@@ -180,6 +195,21 @@ export class WittyPrintsStack extends cdk.Stack {
     const siteUrlValue = CLOUDFRONT_ENABLED && distribution
       ? `https://${distribution.distributionDomainName}`
       : siteBucket.bucketWebsiteUrl;
+
+    // Every hostname a real browser request might arrive from. SITE_URL stays
+    // the single "primary" value (used anywhere the code needs one canonical
+    // URL, e.g. sitemap/email links); ALLOWED_ORIGINS is the full CORS
+    // allow-list (see cors.js) — includes the test subdomain and the eventual
+    // production apex/www ahead of time so DNS cutover later needs no
+    // redeploy, only once a certificate covering them actually exists.
+    const allowedOrigins = [
+      siteUrlValue,
+      ...(props?.certificate ? [
+        'https://testfestival.wittyprints.in',
+        'https://wittyprints.in',
+        'https://www.wittyprints.in',
+      ] : []),
+    ].join(',');
 
     // Now that the real frontend origin is known, set the images bucket's
     // CORS rules for real (deferred from its construction above, since it
@@ -209,7 +239,7 @@ export class WittyPrintsStack extends cdk.Stack {
           CORSConfiguration: {
             CORSRules: [
               { AllowedMethods: ['GET'], AllowedOrigins: ['*'], AllowedHeaders: ['*'] },
-              { AllowedMethods: ['PUT', 'POST'], AllowedOrigins: [siteUrlValue], AllowedHeaders: ['*'] },
+              { AllowedMethods: ['PUT', 'POST'], AllowedOrigins: allowedOrigins.split(','), AllowedHeaders: ['*'] },
             ],
           },
         },
@@ -223,7 +253,7 @@ export class WittyPrintsStack extends cdk.Stack {
           CORSConfiguration: {
             CORSRules: [
               { AllowedMethods: ['GET'], AllowedOrigins: ['*'], AllowedHeaders: ['*'] },
-              { AllowedMethods: ['PUT', 'POST'], AllowedOrigins: [siteUrlValue], AllowedHeaders: ['*'] },
+              { AllowedMethods: ['PUT', 'POST'], AllowedOrigins: allowedOrigins.split(','), AllowedHeaders: ['*'] },
             ],
           },
         },
@@ -247,7 +277,7 @@ export class WittyPrintsStack extends cdk.Stack {
           Bucket: customerUploadsBucket.bucketName,
           CORSConfiguration: {
             CORSRules: [
-              { AllowedMethods: ['PUT'], AllowedOrigins: [siteUrlValue], AllowedHeaders: ['*'] },
+              { AllowedMethods: ['PUT'], AllowedOrigins: allowedOrigins.split(','), AllowedHeaders: ['*'] },
             ],
           },
         },
@@ -260,7 +290,7 @@ export class WittyPrintsStack extends cdk.Stack {
           Bucket: customerUploadsBucket.bucketName,
           CORSConfiguration: {
             CORSRules: [
-              { AllowedMethods: ['PUT'], AllowedOrigins: [siteUrlValue], AllowedHeaders: ['*'] },
+              { AllowedMethods: ['PUT'], AllowedOrigins: allowedOrigins.split(','), AllowedHeaders: ['*'] },
             ],
           },
         },
@@ -453,6 +483,7 @@ export class WittyPrintsStack extends cdk.Stack {
       USER_POOL_ID: userPool.userPoolId,
       USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId,
       SITE_URL: siteUrlValue,
+      ALLOWED_ORIGINS: allowedOrigins,
       RAZORPAY_KEY_ID_PARAM,
       RAZORPAY_KEY_SECRET_PARAM,
       // Wallet/loyalty-points module kill switch — off for the MVP launch.
@@ -599,11 +630,13 @@ export class WittyPrintsStack extends cdk.Stack {
         throttlingBurstLimit: 200,
       },
       defaultCorsPreflightOptions: {
-        // Preflight (OPTIONS) responses only — the actual GET/POST/etc.
-        // responses go through the Lambda proxy integration below and set
-        // their own Access-Control-Allow-Origin header from process.env.SITE_URL,
-        // which must match this.
-        allowOrigins: [siteUrlValue],
+        // Preflight (OPTIONS) responses only, handled entirely by API
+        // Gateway's own MOCK integration — this never reaches the Lambda, so
+        // it needs the full multi-origin list too, not just the primary
+        // siteUrlValue, or a real GET/POST from any non-primary allowed
+        // origin (see cors.js) fails at the preflight stage before the
+        // Lambda's own per-request origin handling ever gets a chance to run.
+        allowOrigins: allowedOrigins.split(','),
         allowMethods: apigateway.Cors.ALL_METHODS,
         allowHeaders: [
           'Content-Type',

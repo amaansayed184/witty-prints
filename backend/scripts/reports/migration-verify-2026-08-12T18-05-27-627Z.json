@@ -1,0 +1,101 @@
+{
+  "generatedAt": "2026-08-12T18:05:27.627Z",
+  "stackName": "WittyPrintsStack",
+  "demo": {
+    "names": {
+      "mainTable": "wittyprints-main",
+      "cartTable": "wittyprints-carts",
+      "sessionsTable": "wittyprints-sessions",
+      "imagesBucket": "wittyprints-images-319585546613",
+      "customerUploadsBucket": "wittyprints-customer-uploads-319585546613",
+      "siteBucket": "wittyprintsstack-sitebucket397a1860-borob9fff5wk",
+      "userPoolId": "ap-south-1_Jh8dqr4Ea"
+    },
+    "mainTable": {
+      "total": 4146,
+      "byType": {
+        "USER": 96,
+        "ORDER": 20,
+        "PRODUCT": 517,
+        "CATEGORY": 4,
+        "FESTIVAL": 0,
+        "THEME": 5,
+        "WALLET": 0,
+        "ADDRESS": 5,
+        "WISHLIST": 0,
+        "COUPON": 1
+      },
+      "other": 3498
+    },
+    "cartTable": {
+      "total": 7
+    },
+    "sessionsTable": {
+      "total": 0
+    },
+    "imagesBucket": {
+      "count": 11134,
+      "bytes": 7977035088
+    },
+    "customerUploadsBucket": {
+      "count": 1,
+      "bytes": 271774
+    },
+    "siteBucket": {
+      "count": 185,
+      "bytes": 54113210
+    },
+    "userPool": {
+      "count": 96
+    }
+  },
+  "main": {
+    "names": {
+      "mainTable": "wittyprints-main",
+      "cartTable": "wittyprints-carts",
+      "sessionsTable": "wittyprints-sessions",
+      "imagesBucket": "wittyprints-images-360168612248",
+      "customerUploadsBucket": "wittyprints-customer-uploads-360168612248",
+      "siteBucket": "wittyprintsstack-sitebucket397a1860-bjb73iyht8na",
+      "userPoolId": "ap-south-1_YnRcYJRWz"
+    },
+    "mainTable": {
+      "total": 3742,
+      "byType": {
+        "USER": 2,
+        "ORDER": 2,
+        "PRODUCT": 448,
+        "CATEGORY": 4,
+        "FESTIVAL": 0,
+        "THEME": 4,
+        "WALLET": 0,
+        "ADDRESS": 2,
+        "WISHLIST": 0,
+        "COUPON": 1
+      },
+      "other": 3279
+    },
+    "cartTable": {
+      "total": 0
+    },
+    "sessionsTable": {
+      "total": 0
+    },
+    "imagesBucket": {
+      "count": 9979,
+      "bytes": 6975768200
+    },
+    "customerUploadsBucket": {
+      "count": 0,
+      "bytes": 0
+    },
+    "siteBucket": {
+      "count": 180,
+      "bytes": 53058141
+    },
+    "userPool": {
+      "count": 2
+    }
+  },
+  "allGood": false
+}

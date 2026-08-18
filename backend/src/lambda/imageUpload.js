@@ -6,7 +6,9 @@ const s3 = new S3Client({ region: process.env.AWS_REGION });
 const IMAGES_BUCKET = process.env.IMAGES_BUCKET;
 const IMAGES_CDN = process.env.IMAGES_CDN;
 
-const headers = {
+const { resolveOrigin } = require('./cors');
+
+let headers = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': process.env.SITE_URL,
   'Access-Control-Allow-Headers': 'Content-Type,Authorization',
@@ -39,6 +41,7 @@ const respond = (statusCode, body) => ({
  *     body: { sku, color, images: [url1, url2, ...] }
  */
 exports.handler = async (event) => {
+  headers = { ...headers, 'Access-Control-Allow-Origin': resolveOrigin(event) };
   if (event.httpMethod === 'OPTIONS') return respond(200, {});
 
   const pathSegments = event.path.replace(/^\/(?:api\/)?v1\/?/, '').split('/').filter(Boolean);

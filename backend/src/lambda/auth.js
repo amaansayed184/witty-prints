@@ -6,7 +6,9 @@ const cognito = new CognitoIdentityProviderClient({ region: process.env.AWS_REGI
 const USER_POOL_ID = process.env.USER_POOL_ID;
 const CLIENT_ID = process.env.USER_POOL_CLIENT_ID;
 
-const headers = {
+const { resolveOrigin } = require('./cors');
+
+let headers = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': process.env.SITE_URL,
   'Access-Control-Allow-Headers': 'Content-Type,Authorization',
@@ -20,6 +22,7 @@ const respond = (statusCode, body) => ({
 });
 
 exports.handler = async (event) => {
+  headers = { ...headers, 'Access-Control-Allow-Origin': resolveOrigin(event) };
   if (event.httpMethod === 'OPTIONS') return respond(200, {});
 
   const body = JSON.parse(event.body || '{}');
