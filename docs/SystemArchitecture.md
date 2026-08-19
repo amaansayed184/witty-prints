@@ -56,7 +56,8 @@ Witty Prints is a **serverless, event-driven, single-page-application (SPA) arch
 | Primary Datastore | Managed NoSQL database service | Single-table design (see WP-DBD-001) plus dedicated cart and session tables |
 | Identity & Access | Managed identity service | User pool with app client; signed-token issuance |
 | Media Storage | Cloud object storage | Separate public-read (product images) and private (customer uploads) locations |
-| Content Delivery | Content delivery network | Planned Enhancement |
+| Content Delivery | Content delivery network | Live, with a managed TLS certificate covering the apex domain and all subdomains |
+| Domain Name System (DNS) | External DNS host (current) → managed DNS service (production target) | Currently managed via a third-party DNS host (Hostinger); the production plan is to migrate DNS management to a managed cloud DNS service (Amazon Route 53) — see WP-DEPLOY-001 §2a |
 | Secure Configuration | Secure configuration/secrets store | Payment gateway credentials |
 | Async Messaging | Managed message queue | Provisioned for future order-event processing (see §4) |
 | Infrastructure as Code | Declarative infrastructure tooling | Single infrastructure definition, version-controlled |
@@ -167,6 +168,7 @@ flowchart LR
 | ADR-6 | Test Payment Mode as an explicit, clearly labeled flag rather than any implicit fallback behavior | Consistent with the platform's standing principle against silently fabricated success states — an unavailable production payment path produces a clearly-labeled test mode, never a silent, unlabeled bypass |
 | ADR-7 | Order line items snapshot product data at checkout time rather than referencing the live product record | Guarantees historical order accuracy independent of later catalog changes |
 | ADR-8 | One React SPA serves both storefront and admin panel, rather than two separate applications | Shares the API client, design system, and build pipeline; role-gating is handled at the route level rather than by deploying separately |
+| ADR-9 | DNS is managed via a third-party host (Hostinger) for the current stage, with a planned migration to a managed cloud DNS service (Amazon Route 53) for production | Keeps day-to-day DNS changes low-friction during active development; the eventual migration co-locates DNS management with the rest of the AWS-hosted infrastructure, but is deliberately staged separately (new zone built and verified first, nameservers switched only once confirmed) since it is a higher-blast-radius change than a routine record edit |
 
 ---
 

@@ -6,6 +6,8 @@
 
 React SPA → CloudFront / S3 static hosting for the frontend; API Gateway → one proxy-integrated Lambda for almost everything; DynamoDB for data; Cognito for identity; S3 for images and customer uploads; SQS provisioned for order processing but not yet wired into the live checkout path. A full visual diagram of every managed service and connection, produced alongside this rewrite (2026-08-05), is at [`assets/diagrams/architecture-overview.svg`](assets/diagrams/architecture-overview.svg).
 
+**DNS:** currently managed via Hostinger (the project's third-party DNS host) — fine for the current stage, since day-to-day record changes (a new subdomain, a certificate-validation record) don't need more than that. The production plan is to migrate DNS management to **Amazon Route 53**, so it's co-located with the rest of the AWS-hosted infrastructure. That migration is a bigger, more deliberate step than a routine record edit — build the Route 53 zone and reproduce every existing record there first, verify it resolves correctly, *then* switch the domain's nameservers at the registrar — because a nameserver switch affects resolution for the whole domain at once.
+
 ## 2. Backend — one live implementation
 
 `backend/src/lambda/` — plain Node.js (no framework), one Lambda per concern:

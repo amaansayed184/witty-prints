@@ -27,6 +27,7 @@ title: Deployment Architecture — Witty Prints
 
 1. [Environment Model](#1-environment-model)
 2. [Infrastructure Composition](#2-infrastructure-composition)
+   - [2a. Domain Name System (DNS) Management](#2a-domain-name-system-dns-management)
 3. [Deployment Process](#3-deployment-process)
 4. [CI Pipeline](#4-ci-pipeline)
 5. [Rollback Approach](#5-rollback-approach)
@@ -62,10 +63,31 @@ The infrastructure definition provisions these resource groups:
 | 4. Message Queues | Bulk-import queue and order-processing queue |
 | 5. Application Services | Core request handler plus delegated services for authentication, media upload, and bulk import |
 | 6. API Layer | REST API with proxy integration to the core application service |
-| 7. Content Delivery | Content delivery network fronting the storefront and media storage (Planned Enhancement) |
+| 7. Content Delivery | Content delivery network fronting the storefront and media storage, with a managed TLS certificate covering the apex domain and all subdomains |
 | 8. Static Hosting | Storefront static assets |
+| 9. Domain Name System | Currently an external DNS host; planned migration to a managed cloud DNS service — see §2a |
 
 A single, environment-driven configuration set is supplied to every application service — table names, storage locations, identity service settings, the site URL, payment gateway credential references (never the credential values themselves), and feature flags including Test Payment Mode.
+
+---
+
+## 2a. Domain Name System (DNS) Management
+
+DNS for the production domain is currently managed via a third-party DNS host (Hostinger). This is appropriate for the current stage — day-to-day record changes (adding a subdomain, a domain-verification record, etc.) are low-friction and don't require coordinating a larger migration.
+
+The production plan is to migrate DNS management to a managed cloud DNS service (Amazon Route 53), co-locating DNS with the rest of the AWS-hosted infrastructure. This migration is deliberately staged rather than done as a single cutover, since switching a domain's nameservers affects resolution for the entire domain at once, not just one record:
+
+```mermaid
+flowchart LR
+    A([Build the new DNS zone<br/>in Route 53]) --> B["Recreate every existing<br/>record there (mail, domain<br/>verification, subdomains)"]
+    B --> C["Verify the new zone<br/>resolves correctly"]
+    C --> D{Verified<br/>correct?}
+    D -->|No| B
+    D -->|Yes| E["Switch the domain's<br/>nameservers at the registrar"]
+    E --> F([DNS now served from Route 53])
+```
+
+Until this migration happens, any content-delivery or application-layer change that depends on a DNS record (e.g. a new subdomain, a certificate-validation record) is made directly in the current DNS host, with the same record set planned to be reproduced in Route 53 at migration time.
 
 ---
 
