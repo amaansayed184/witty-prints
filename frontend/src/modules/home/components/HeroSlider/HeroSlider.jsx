@@ -8,10 +8,10 @@ import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
 const bannerImages = [
-  "/hero pics/Custpmize-baby-onesie-and-romper-1536x683.png",
+  "/hero pics/Custpmize-baby-onesie-and-romper-1536x683.jpg",
   "/hero pics/Diwali-1536x683.jpg",
   "/hero pics/Navratri-1536x683.jpg",
-  "/hero pics/Birthday-1536x683.png"
+  "/hero pics/Birthday-1536x683.jpg"
 ];
 
 export default function HeroSlider() {
