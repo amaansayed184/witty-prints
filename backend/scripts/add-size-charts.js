@@ -3,11 +3,12 @@
  * add-size-charts.js
  *
  * Appends the category-matching size chart image to the end of every live
- * product's `images` gallery. One size chart per category (onesie, romper,
- * sleep-suit, tshirt), shared across all products in that category - not a
- * per-product image.
+ * product VARIANT's `images` gallery (one per color) - this is what the
+ * product detail page actually renders, not the top-level PRODUCT META
+ * record's `images` field. One size chart per category (onesie, romper,
+ * sleep-suit, tshirt), shared across every variant in that category.
  *
- * Idempotent: skips a product if its last image is already the correct
+ * Idempotent: skips a variant if its last image is already the correct
  * size-chart URL, so re-running this is always safe.
  *
  * Usage:
@@ -21,6 +22,7 @@ const REGION = process.env.AWS_REGION || 'ap-south-1';
 const TABLE = process.env.MAIN_TABLE || 'wittyprints-main';
 const IMAGES_BUCKET = process.env.IMAGES_BUCKET || 'wittyprints-images-360168612248';
 const EXECUTE = process.argv.includes('--execute');
+const VALID_CATEGORIES = ['onesie', 'romper', 'sleep-suit', 'tshirt'];
 
 const SIZE_CHART_URL = (category) =>
   `https://${IMAGES_BUCKET}.s3.ap-south-1.amazonaws.com/size-charts/${category}.jpg`;
@@ -28,36 +30,45 @@ const SIZE_CHART_URL = (category) =>
 const client = new DynamoDBClient({ region: REGION });
 const doc = DynamoDBDocumentClient.from(client);
 
-async function main() {
-  console.log(`Mode: ${EXECUTE ? 'EXECUTE' : 'DRY RUN'}`);
-  console.log(`Table: ${TABLE} (${REGION})\n`);
-
+async function scanAll(filterExpression, values) {
   let items = [];
   let lastKey;
   do {
     const res = await doc.send(new ScanCommand({
       TableName: TABLE,
-      FilterExpression: 'entityType = :t',
-      ExpressionAttributeValues: { ':t': 'PRODUCT' },
+      FilterExpression: filterExpression,
+      ExpressionAttributeValues: values,
       ExclusiveStartKey: lastKey,
     }));
     items = items.concat(res.Items || []);
     lastKey = res.LastEvaluatedKey;
   } while (lastKey);
+  return items;
+}
 
-  console.log(`Found ${items.length} products.\n`);
+async function main() {
+  console.log(`Mode: ${EXECUTE ? 'EXECUTE' : 'DRY RUN'}`);
+  console.log(`Table: ${TABLE} (${REGION})\n`);
+
+  // Variants don't carry their own category — build a PK -> category map
+  // from the product META records first.
+  const products = await scanAll('entityType = :t', { ':t': 'PRODUCT' });
+  const categoryByPK = new Map(products.map((p) => [p.PK, p.category]));
+  console.log(`Found ${products.length} products.`);
+
+  const variants = await scanAll('entityType = :t', { ':t': 'VARIANT' });
+  console.log(`Found ${variants.length} variants.\n`);
 
   let updated = 0, skipped = 0, failed = 0;
-  for (const item of items) {
-    const category = item.category;
-    const chartUrl = SIZE_CHART_URL(category);
-    const images = item.images || [];
-
-    if (!['onesie', 'romper', 'sleep-suit', 'tshirt'].includes(category)) {
-      console.warn(`  SKIP ${item.PK}: unrecognized category "${category}"`);
+  for (const v of variants) {
+    const category = categoryByPK.get(v.PK);
+    if (!VALID_CATEGORIES.includes(category)) {
+      console.warn(`  SKIP ${v.PK} ${v.SK}: unrecognized/missing category "${category}"`);
       failed++;
       continue;
     }
+    const chartUrl = SIZE_CHART_URL(category);
+    const images = v.images || [];
     if (images[images.length - 1] === chartUrl) {
       skipped++;
       continue;
@@ -66,7 +77,7 @@ async function main() {
     if (EXECUTE) {
       await doc.send(new UpdateCommand({
         TableName: TABLE,
-        Key: { PK: item.PK, SK: 'META' },
+        Key: { PK: v.PK, SK: v.SK },
         UpdateExpression: 'SET images = list_append(if_not_exists(images, :empty), :chart)',
         ExpressionAttributeValues: { ':chart': [chartUrl], ':empty': [] },
       }));
