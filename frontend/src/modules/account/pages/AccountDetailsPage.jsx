@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Check, AlertCircle } from 'lucide-react';
 import AccountFormInput from '../components/AccountFormInput';
+import PasswordRequirementsChecklist, { isPasswordValid } from '../../shared/components/PasswordRequirementsChecklist';
 import { accountAPI, authAPI } from '../../../services/api';
 import { useNavigationStore } from '../../shared/store/navigationStore';
 
@@ -73,6 +74,10 @@ export default function AccountDetailsPage() {
     e.preventDefault();
     setStatus(null);
 
+    if (newPassword && !isPasswordValid(newPassword)) {
+      setStatus({ type: 'error', message: 'New password doesn\'t meet all the requirements shown below.' });
+      return;
+    }
     if (newPassword && newPassword !== confirmPassword) {
       setStatus({ type: 'error', message: 'New password and confirmation do not match.' });
       return;
@@ -206,13 +211,16 @@ export default function AccountDetailsPage() {
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
           />
-          <AccountFormInput
-            id="new-password"
-            label="New password (leave blank to leave unchanged)"
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-          />
+          <div>
+            <AccountFormInput
+              id="new-password"
+              label="New password (leave blank to leave unchanged)"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <PasswordRequirementsChecklist password={newPassword} />
+          </div>
           <AccountFormInput
             id="confirm-password"
             label="Confirm new password"

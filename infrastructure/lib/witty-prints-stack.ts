@@ -208,6 +208,12 @@ export class WittyPrintsStack extends cdk.Stack {
         'https://testfestival.wittyprints.in',
         'https://wittyprints.in',
         'https://www.wittyprints.in',
+        // The real cutover target — festival.wittyprints.in is the domain
+        // actually being switched from the old WordPress host to this
+        // platform (wittyprints.in itself is a separate, unrelated site —
+        // see ARCHITECTURE.md/DeploymentArchitecture.md §2a).
+        'https://festival.wittyprints.in',
+        'https://www.festival.wittyprints.in',
       ] : []),
     ].join(',');
 

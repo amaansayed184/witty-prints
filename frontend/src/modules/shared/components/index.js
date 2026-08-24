@@ -31,3 +31,4 @@ export { default as AddressFields } from './AddressFields';
 export { default as AddressForm } from './AddressForm';
 export { default as AddressCard } from './AddressCard';
 export { default as AddressSummary } from './AddressSummary';
+export { default as PasswordRequirementsChecklist, isPasswordValid, PASSWORD_REQUIREMENTS } from './PasswordRequirementsChecklist';

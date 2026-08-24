@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useNavigationStore } from '../../shared/store/navigationStore';
 import { authAPI } from '../../../services/api';
 import AccountPageBanner from '../../account/components/AccountPageBanner';
+import PasswordRequirementsChecklist, { isPasswordValid } from '../../shared/components/PasswordRequirementsChecklist';
 
 /**
  * RegisterPage
@@ -27,8 +28,8 @@ export default function RegisterPage() {
       setError('Please enter a valid email address.');
       return;
     }
-    if (!password.trim() || password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (!isPasswordValid(password)) {
+      setError('Password doesn\'t meet all the requirements below.');
       return;
     }
 
@@ -167,9 +168,10 @@ export default function RegisterPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   autoComplete="new-password"
-                  minLength={6}
+                  minLength={8}
                   className="w-full h-10 px-3 border border-gray-300 rounded-[3px] text-sm text-gray-900 bg-white outline-none focus:border-[#5b3d8e] focus:ring-1 focus:ring-[#5b3d8e] transition-all"
                 />
+                <PasswordRequirementsChecklist password={password} />
               </div>
 
               {/* Helper text */}
