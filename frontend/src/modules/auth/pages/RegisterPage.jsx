@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useNavigationStore } from '../../shared/store/navigationStore';
 import { authAPI } from '../../../services/api';
 import AccountPageBanner from '../../account/components/AccountPageBanner';
@@ -13,6 +13,11 @@ import PasswordRequirementsChecklist, { isPasswordValid } from '../../shared/com
 export default function RegisterPage() {
   const { setLoginDrawerOpen, registerUser } = useNavigationStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Wherever the user was before clicking "Create an Account" (passed by
+  // LoginDrawer) - falls back home if they landed here directly (e.g. a
+  // bookmarked /auth/register URL, which has no meaningful "back to").
+  const redirectTarget = location.state?.from || '/';
 
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -57,7 +62,7 @@ export default function RegisterPage() {
         registerUser(email.trim());
       }
 
-      navigate('/my-account');
+      navigate(redirectTarget);
     } catch (err) {
       // Map registration errors to user-friendly messages
       const msg = err.message || '';
@@ -67,7 +72,7 @@ export default function RegisterPage() {
           const loginResponse = await authAPI.login(email.trim(), password);
           if (loginResponse.tokens) {
             registerUser(email.trim(), loginResponse.tokens, loginResponse.user);
-            navigate('/my-account');
+            navigate(redirectTarget);
           } else {
             setError('An account with this email already exists. Please log in with your password.');
           }
@@ -97,7 +102,7 @@ export default function RegisterPage() {
         // Network error — fall back to mock
         console.warn('API unreachable, using mock registration:', msg);
         registerUser(email.trim());
-        navigate('/my-account');
+        navigate(redirectTarget);
       }
     } finally {
       setLoading(false);

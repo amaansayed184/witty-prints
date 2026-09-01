@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, User, Loader2 } from 'lucide-react';
 import gsap from 'gsap';
 import { authAPI } from '../../services/api';
@@ -15,6 +15,17 @@ export default function LoginDrawer() {
   const drawerRef  = useRef(null);
   const backdropRef = useRef(null);
   const navigate   = useNavigate();
+  const location   = useLocation();
+
+  // The drawer is an overlay on top of whatever page the user was already
+  // on, so a successful login just needs to close it - no navigation, they
+  // stay exactly where they were. The one exception: if they got here via
+  // the register page's own "Login" button, staying put would leave them
+  // looking at the register form after logging in, so send them home
+  // instead of back to an auth page.
+  const afterAuthSuccess = () => {
+    if (location.pathname.startsWith('/auth')) navigate('/');
+  };
 
   // Form state
   const [username,      setUsername]      = useState('');
@@ -83,7 +94,7 @@ export default function LoginDrawer() {
       }
 
       handleClose();
-      navigate('/my-account');
+      afterAuthSuccess();
     } catch (err) {
       // Map common Cognito/API errors to user-friendly messages
       const msg = err.message || '';
@@ -102,7 +113,7 @@ export default function LoginDrawer() {
         console.warn('API unreachable, using mock login:', msg);
         loginUser(username.trim());
         handleClose();
-        navigate('/my-account');
+        afterAuthSuccess();
       } else {
         setLoginError(msg || 'Login failed. Please check your credentials and try again.');
       }
@@ -113,7 +124,7 @@ export default function LoginDrawer() {
 
   const handleCreateAccount = () => {
     handleClose();
-    navigate('/auth/register');
+    navigate('/auth/register', { state: { from: location.pathname } });
   };
 
   if (!isLoginDrawerOpen) return null;
