@@ -104,7 +104,7 @@ export default function CheckoutPage() {
   // one of these numbers from the verified product catalog and re-checks
   // the coupon itself at checkout time, so what actually gets charged is
   // whatever handleCheckout computes, not this.
-  const subtotal = cartItems.reduce((s, i) => s + i.price * i.quantity, 0);
+  const subtotal = cartItems.reduce((s, i) => s + (i.salePrice ?? i.price) * i.quantity, 0);
   let festivalSavings = 0;
   if      (subtotal >= 2396) festivalSavings = 300;
   else if (subtotal >= 1797) festivalSavings = 200;

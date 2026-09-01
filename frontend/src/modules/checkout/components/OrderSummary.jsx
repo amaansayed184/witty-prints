@@ -117,7 +117,7 @@ export default function OrderSummary({ cartItems, subtotal, festivalSavings, cou
 
               {/* Price */}
               <td className="py-4 pr-1 text-right text-[18px] text-[#333] font-semibold whitespace-nowrap">
-                ₹{(item.price * item.quantity).toFixed(2)}
+                ₹{((item.salePrice ?? item.price) * item.quantity).toFixed(2)}
               </td>
             </tr>
           ))}

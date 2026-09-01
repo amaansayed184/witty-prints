@@ -105,7 +105,16 @@ export const useNavigationStore = create((set, get) => ({
       });
 
       const [cartRes, wishlistRes] = await Promise.all([cartAPI.getCart(), wishlistAPI.getWishlist()]);
-      const mergedCartItems = cartRes.items || [];
+      // The backend's cart shape only carries salePrice (see handleGetCart) —
+      // every cart-display component (CartPage, OrderSummary, CheckoutPage's
+      // subtotal) reads item.price, matching what addToCart's locally-built
+      // items always have. Normalize here, once, rather than needing every
+      // consumer to know about the backend's different field name.
+      const mergedCartItems = (cartRes.items || []).map((item) => ({
+        ...item,
+        price: item.salePrice,
+        originalPrice: item.salePrice,
+      }));
       const mergedWishlist = (wishlistRes.items || []).map((w) => w.productId);
 
       safeSetItem('witty_cart_items', mergedCartItems);

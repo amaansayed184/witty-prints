@@ -9,7 +9,7 @@ export default function CartPage() {
   const navigate = useNavigate();
 
   // Subtotal calculations
-  const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const subtotal = cartItems.reduce((sum, item) => sum + ((item.salePrice ?? item.price) * item.quantity), 0);
 
   // Festival Savings Logic — every branch below assigns both before use
   let festivalSavings;
@@ -91,7 +91,7 @@ export default function CartPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {cartItems.map((item) => (
+                  {cartItems.map((item) => { const price = item.salePrice ?? item.price; return (
                     <tr key={item.id} className="hover:bg-gray-50/50 transition-colors">
                       {/* Remove button */}
                       <td className="py-4 px-4">
@@ -131,7 +131,7 @@ export default function CartPage() {
 
                       {/* Price */}
                       <td className="py-4 px-4 text-sm text-gray-700 font-semibold">
-                        ₹{item.price.toFixed(2)}
+                        ₹{price.toFixed(2)}
                       </td>
 
                       {/* Quantity Selector */}
@@ -159,17 +159,17 @@ export default function CartPage() {
 
                       {/* Subtotal */}
                       <td className="py-4 px-4 text-right text-sm font-bold text-gray-800">
-                        ₹{(item.price * item.quantity).toFixed(2)}
+                        ₹{(price * item.quantity).toFixed(2)}
                       </td>
                     </tr>
-                  ))}
+                  ); })}
                 </tbody>
               </table>
             </div>
 
             {/* Mobile Stacked Card View */}
             <div className="flex flex-col gap-4 md:hidden mb-6">
-              {cartItems.map((item) => (
+              {cartItems.map((item) => { const price = item.salePrice ?? item.price; return (
                 <div
                   key={item.id}
                   className="border border-gray-200 rounded-[8px] p-4 bg-white relative flex gap-4 shadow-xs"
@@ -230,16 +230,16 @@ export default function CartPage() {
                       {/* Pricing */}
                       <div className="text-right">
                         <span className="block text-xs text-gray-400">
-                          ₹{item.price.toFixed(2)} each
+                          ₹{price.toFixed(2)} each
                         </span>
                         <span className="text-sm font-bold text-gray-800">
-                          ₹{(item.price * item.quantity).toFixed(2)}
+                          ₹{(price * item.quantity).toFixed(2)}
                         </span>
                       </div>
                     </div>
                   </div>
                 </div>
-              ))}
+              ); })}
             </div>
           </div>
 
