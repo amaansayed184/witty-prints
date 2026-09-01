@@ -1178,8 +1178,9 @@ async function handleGetWishlist(userId) {
   const items = await queryGSI3(`USER#${userId}`, 'WISHLIST#');
   return respond(200, {
     items: items.map(w => ({
-      productId: w.productId, name: w.name, salePrice: w.salePrice,
-      featuredImage: w.featuredImage, addedAt: w.addedAt,
+      productId: w.productId, name: w.name, slug: w.slug,
+      basePrice: w.basePrice, salePrice: w.salePrice,
+      featuredImage: w.featuredImage, rating: w.rating || 0, addedAt: w.addedAt,
     })),
   });
 }
@@ -1193,7 +1194,9 @@ async function addWishlistItem(userId, productId) {
   await putItem(MAIN_TABLE, {
     PK: `USER#${userId}`, SK: `WISHLIST#${productId}`, entityType: 'WISHLIST',
     GSI3PK: `USER#${userId}`, GSI3SK: `WISHLIST#${productId}`,
-    productId, name: product.name, salePrice: product.salePrice, featuredImage: product.featuredImage,
+    productId, name: product.name, slug: product.slug,
+    basePrice: product.basePrice, salePrice: product.salePrice,
+    featuredImage: product.featuredImage, rating: product.rating || 0,
     addedAt: new Date().toISOString(),
   });
   return true;

@@ -2,11 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Star, X, ShoppingCart } from 'lucide-react';
 import { useNavigationStore } from '../../shared/store/navigationStore';
-import productService from '../../../services/product.service';
+import productService, { resolveUrl } from '../../../services/product.service';
+import { wishlistAPI } from '../../../services/api';
 import EmptyState from '../components/EmptyState';
 
+function discountTag(basePrice, salePrice) {
+  if (!basePrice || !salePrice || salePrice >= basePrice) return null;
+  return `-${Math.round(((basePrice - salePrice) / basePrice) * 100)}%`;
+}
+
 export default function WishlistPage() {
-  const { wishlist, removeFromWishlist, addToCart } = useNavigationStore();
+  const { wishlist, isLoggedIn, removeFromWishlist, addToCart } = useNavigationStore();
   const [wishlistItems, setWishlistItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -18,7 +24,41 @@ export default function WishlistPage() {
     }
 
     setLoading(true);
-    productService.getAllProducts({ limit: 100 })
+
+    // Logged in: the backend's own wishlist records are authoritative and
+    // already scoped to this user, so this is correct no matter how large
+    // the catalog gets. Fetching all products and filtering client-side
+    // (the guest fallback below) silently drops anything outside whatever
+    // page size is requested — that's exactly what broke this for a
+    // 600+ product catalog: the count was right, the list was empty.
+    if (isLoggedIn) {
+      wishlistAPI.getWishlist()
+        .then(res => {
+          const items = (res.items || []).map(w => ({
+            id: w.productId,
+            slug: w.slug,
+            name: w.name,
+            price: w.basePrice,
+            salePrice: w.salePrice,
+            image: resolveUrl(w.featuredImage || ''),
+            rating: w.rating || 0,
+            tag: discountTag(w.basePrice, w.salePrice),
+          }));
+          setWishlistItems(items);
+          setLoading(false);
+        })
+        .catch(err => {
+          console.error('Failed to load wishlist items from API', err);
+          setLoading(false);
+        });
+      return;
+    }
+
+    // Guest: no backend record to read yet, so fall back to matching
+    // against the catalog client-side. limit is generous (well above the
+    // current catalog size) rather than the old 100-item cap, but this
+    // path is still inherently best-effort until login syncs it for real.
+    productService.getAllProducts({ limit: 1000 })
       .then(res => {
         const items = res.products.filter(p => wishlist.includes(p.id));
         setWishlistItems(items);
@@ -28,7 +68,7 @@ export default function WishlistPage() {
         console.error('Failed to load wishlist items from API', err);
         setLoading(false);
       });
-  }, [wishlist]);
+  }, [wishlist, isLoggedIn]);
 
   if (loading) {
     return (
