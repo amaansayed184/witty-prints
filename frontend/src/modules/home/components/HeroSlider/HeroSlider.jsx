@@ -11,7 +11,8 @@ const bannerImages = [
   "/hero pics/Custpmize-baby-onesie-and-romper-1536x683.jpg",
   "/hero pics/Diwali-1536x683.jpg",
   "/hero pics/Navratri-1536x683.jpg",
-  "/hero pics/Birthday-1536x683.jpg"
+  "/hero pics/Birthday-1536x683.jpg",
+  "/hero pics/ganesh chaturthi.jpg"
 ];
 
 export default function HeroSlider() {

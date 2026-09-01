@@ -37,6 +37,18 @@ function stripTypeWord(text, categoryFolder) {
   return trimmed;
 }
 
+// Known filename-vs-CSV color spelling mismatches. Ganesh Chaturthi's
+// filenames say "Skyblue" (one word) across onesie/romper/sleepsuit, but the
+// CSV's Attribute 2 value(s) says "Sky Blue" (two words, matching every
+// other festival's convention) - without this fix, masterCatalogBuilder's
+// CSV price lookup (exact case-insensitive string match) would silently
+// drop every Sky Blue variant as "missing price in CSV".
+const COLOR_NAME_ALIASES = { skyblue: 'Sky Blue' };
+function normalizeColorName(name) {
+  const alias = COLOR_NAME_ALIASES[name.trim().toLowerCase()];
+  return alias || name.trim();
+}
+
 /**
  * @returns {{
  *   designCode: string,
@@ -82,12 +94,22 @@ function classifyDesignFolder(folderPath, categoryFolder) {
     const dunderIdx = base.indexOf('__');
     const leftPart = dunderIdx === -1 ? base : base.slice(0, dunderIdx);
 
-    // Angle marker: " - S1" / " - S2" / " - S3" at the end of leftPart.
-    const angleMatch = leftPart.match(/-\s*S([123])\s*$/i);
+    // Angle marker: " - S1" / " - S2" / " - S3" / " - S4" at the end of
+    // leftPart, with an optional type word wedged between the dash and the
+    // S-number ("Pink - Onesie S1", confirmed across all 28 Ganesh
+    // Chaturthi onesie designs - the type word normally comes BEFORE the
+    // dash instead, e.g. "White Onesie - S1", handled by stripTypeWord()
+    // below; this is the same word in the other position).
+    const typeWords = TYPE_WORDS[categoryFolder] || [];
+    const typeWordAlt = typeWords.length
+      ? `(?:${typeWords.map((w) => w.replace(/\s+/g, '\\s+')).join('|')})\\s+`
+      : '';
+    const angleRe = new RegExp(`-\\s*(?:${typeWordAlt})?S([1234])\\s*$`, 'i');
+    const angleMatch = leftPart.match(angleRe);
     const angle = angleMatch ? Number(angleMatch[1]) : 'main';
     const withoutAngle = angleMatch ? leftPart.slice(0, angleMatch.index) : leftPart;
 
-    const colorName = stripTypeWord(withoutAngle, categoryFolder);
+    const colorName = normalizeColorName(stripTypeWord(withoutAngle, categoryFolder));
     if (!colorName) {
       warnings.push(`Could not determine color from filename "${fname}" in ${designCode} — ignored.`);
       continue;

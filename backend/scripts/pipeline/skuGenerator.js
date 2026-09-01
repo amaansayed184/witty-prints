@@ -42,6 +42,13 @@ const FESTIVALS = {
   // for a bundle's own featured image, not a bug like the Bakra Eid T-shirt
   // case above.
   'navratri': { skuPrefix: 'NAVRATRI', slug: 'navratri', name: 'Navratri', imageOrder: 'main-first' },
+  // Ganesh Chaturthi: every design is shot as 4 explicit angles (S1-S4),
+  // no separate unlabeled "main" image at all (unlike the other CSV-driven
+  // festivals) - per the client's instruction, S1 is the thumbnail. Using
+  // 'main-first' still produces exactly [S1, S2, S3, S4]: with no bare
+  // "main" file, that slot is empty, so orderColorImages falls through to
+  // angle-1 (S1) first, then angle-2/3, then S4 via the "rest" catch-all.
+  'ganesh chaturthi': { skuPrefix: 'GANESHCHATURTHI', slug: 'ganesh-chaturthi', name: 'Ganesh Chaturthi', imageOrder: 'main-first' },
 };
 
 // Category folder -> { skuPrefix, slug (matches the existing admin-panel /

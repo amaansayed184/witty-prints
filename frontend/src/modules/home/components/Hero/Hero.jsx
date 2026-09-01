@@ -84,7 +84,7 @@ export default function Hero() {
         <div className="bg-white/5 border border-white/10 p-4 rounded-3xl backdrop-blur-md shadow-2xl relative overflow-hidden group">
           <div className="bg-brand-900 rounded-2xl overflow-hidden aspect-4/3 flex items-center justify-center relative shadow-inner">
             <img 
-              src="https://festival.wittyprints.in/wp-content/uploads/2025/08/Ganesha-Romper-01.png" 
+              src="https://wittyprints-images-360168612248.s3.ap-south-1.amazonaws.com/products/GANESHCHATURTHI-ROMPER-2000-WHITE/white/main.jpg"
               alt="Ganesha Romper Collection" 
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />

@@ -13,12 +13,17 @@
  */
 
 const fs = require('fs');
-const path = require('path');
 const { S3Client, PutObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
+const sharp = require('sharp');
 
-function getContentType(ext) {
-  const map = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
-  return map[ext.toLowerCase()] || 'image/jpeg';
+// Same standard as compress-product-images.js (the bulk pass already run
+// against the rest of the catalog): re-encode as JPEG q85, pixel dimensions
+// untouched (no resize, so no blur from downscaling) - only recompresses.
+// Applied here at upload time so newly-ingested festivals ship already
+// optimized instead of needing a follow-up bulk-compression pass.
+const JPEG_QUALITY = 85;
+async function compressImage(buffer) {
+  return sharp(buffer).flatten({ background: '#ffffff' }).jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toBuffer();
 }
 
 class S3UploadManager {
@@ -75,12 +80,13 @@ class S3UploadManager {
         }
 
         try {
-          const buffer = fs.readFileSync(item.localPath);
+          const raw = fs.readFileSync(item.localPath);
+          const buffer = await compressImage(raw);
           await this.s3.send(new PutObjectCommand({
             Bucket: this.bucket,
             Key: item.s3Key,
             Body: buffer,
-            ContentType: getContentType(path.extname(item.localPath)),
+            ContentType: 'image/jpeg',
             CacheControl: 'public, max-age=31536000, immutable',
           }));
           const url = this.publicUrl(item.s3Key);

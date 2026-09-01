@@ -51,6 +51,12 @@ const FESTIVAL_META = {
     productLabel: 'Navratri Outfits',
     stockCount: 22,
   },
+  'ganesh-chaturthi': {
+    heading: 'Ganesh Chaturthi Baby Outfits Shop By Product',
+    bannerImage: '/shop by product/ganesh chaturthi.jpg',
+    productLabel: 'Ganesh Chaturthi Outfits',
+    stockCount: 20,
+  },
 };
 
 // Occasion slug → thumbnail subfolder name under
@@ -63,6 +69,7 @@ const OCCASION_THUMB_FOLDERS = {
   'mothers-day': 'mothers day',
   relationship: 'relationship',
   navratri: 'navratri',
+  'ganesh-chaturthi': 'ganesh chaturthi',
 };
 
 const PRODUCT_TYPES = [
@@ -110,6 +117,7 @@ const FESTIVAL_DISPLAY_NAMES = {
   ramadan: 'Ramadan Eid',
   'mothers-day': "Mother's Day",
   navratri: 'Navratri',
+  'ganesh-chaturthi': 'Ganesh Chaturthi',
 };
 
 function festivalDisplayName(slug) {

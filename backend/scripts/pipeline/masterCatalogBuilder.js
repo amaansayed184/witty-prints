@@ -90,11 +90,16 @@ function buildMasterCatalog(scanResult, byProductColor, sizeChartByProduct) {
         continue;
       }
 
+      // The size chart is a real part of the gallery a customer scrolls
+      // through (handleGetProduct serves VARIANT.images as the gallery,
+      // not the top-level PRODUCT.images/sizeChart fields) - append it as
+      // the final image here so every color's gallery actually ends with
+      // it, matching the client's specified upload order.
       variants.push({
         color: colorName,
         colorSlug: colorSlug(colorName),
         sku: buildVariantSku(productSku, colorName),
-        images,
+        images: sizeChartUrl ? [...images, sizeChartUrl] : images,
         salePrice, regularPrice,
         stock: 100,
       });

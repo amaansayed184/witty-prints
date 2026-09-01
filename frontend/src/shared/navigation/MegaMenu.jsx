@@ -9,7 +9,7 @@ export default function MegaMenu({ isOpen, onClose }) {
   // placeholder entries with gradient/initials icons.
   const festivals = [
     { name: "Diwali", desc: "Lights, sweets, and family custom outfits", date: "Nov 2026", color: "from-amber-500 to-red-500" },
-    { name: "Ganesh Chaturthi", desc: "Modak-sweet vibes & baby rompers", date: "Sep 2026", color: "from-orange-500 to-yellow-500" },
+    { name: "Ganesh Chaturthi", desc: "Modak-sweet vibes & baby rompers", date: "Sep 2026", color: "from-orange-500 to-yellow-500", slug: "ganesh-chaturthi", logo: "/logos/ganesh chaturthi.png" },
     { name: "Christmas", desc: "Cozy custom holiday sweaters & shirts", date: "Dec 2026", color: "from-emerald-600 to-red-600" },
     { name: "Ramadan", desc: "Elegant designs for festive Iftars", date: "Mar 2026", color: "from-indigo-600 to-purple-600", slug: "ramadan", logo: "/logos/Eid-al-Fitr-Collection.png" },
     { name: "Raksha Bandhan", desc: "Siblings themed matching sets", date: "Aug 2026", color: "from-pink-500 to-rose-500" },

@@ -22,6 +22,7 @@ content/
 # Pipeline run artifacts — regenerable, not source
 backend/scripts/pipeline/output/
 backend/scripts/pipeline/upload-cache*.json
+backend/scripts/_output/
 backend/scripts/pipeline-main-run.log
 backend/scripts/pipeline/import-main-run.log
 backend/scripts/backups/
