@@ -113,6 +113,43 @@ async function updateItem(tableName, key, updates) {
   }));
 }
 
+// Atomically increments one or more numeric attributes via DynamoDB's ADD
+// (not a read-then-write) - the correct way to maintain a running counter
+// like a review count or rating sum without a race condition between two
+// concurrent writers. ADD also creates the attribute starting from 0 if it
+// doesn't exist yet, so callers don't need to pre-initialize it.
+async function incrementItem(tableName, key, increments) {
+  const expressions = [];
+  const values = {};
+  const names = {};
+  Object.entries(increments).forEach(([k, v], i) => {
+    expressions.push(`#f${i} :v${i}`);
+    values[`:v${i}`] = v;
+    names[`#f${i}`] = k;
+  });
+  await docClient.send(new UpdateCommand({
+    TableName: tableName,
+    Key: key,
+    UpdateExpression: `ADD ${expressions.join(', ')}`,
+    ExpressionAttributeValues: values,
+    ExpressionAttributeNames: names,
+  }));
+}
+
+// Exact-match GSI3 query (GSI3SK = :sk, not begins_with) - needed when a SK
+// suffix could otherwise prefix-collide with another value, e.g. checking
+// "has USER#123 already reviewed PRODUCT#ABC" via begins_with would also
+// match a review of PRODUCT#ABC123 if that product existed.
+async function queryGSI3Exact(gsi3pk, gsi3sk) {
+  const result = await docClient.send(new QueryCommand({
+    TableName: MAIN_TABLE,
+    IndexName: 'GSI3',
+    KeyConditionExpression: 'GSI3PK = :pk AND GSI3SK = :sk',
+    ExpressionAttributeValues: { ':pk': gsi3pk, ':sk': gsi3sk },
+  }));
+  return result.Items || [];
+}
+
 async function scanTable(tableName, filterExpression, expressionValues, expressionNames) {
   const params = { TableName: tableName };
   if (filterExpression) {
@@ -125,7 +162,7 @@ async function scanTable(tableName, filterExpression, expressionValues, expressi
 }
 
 module.exports = {
-  getItem, putItem, deleteItem, updateItem, scanTable,
-  queryByPK, queryGSI1, queryGSI1Page, queryGSI2, queryGSI3,
+  getItem, putItem, deleteItem, updateItem, incrementItem, scanTable,
+  queryByPK, queryGSI1, queryGSI1Page, queryGSI2, queryGSI3, queryGSI3Exact,
   MAIN_TABLE, CART_TABLE,
 };

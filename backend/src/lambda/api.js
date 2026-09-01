@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { getItem, putItem, deleteItem, updateItem, queryByPK, queryGSI1, queryGSI1Page, queryGSI2, queryGSI3, MAIN_TABLE, CART_TABLE } = require('./query');
+const { getItem, putItem, deleteItem, updateItem, incrementItem, queryByPK, queryGSI1, queryGSI1Page, queryGSI2, queryGSI3, queryGSI3Exact, MAIN_TABLE, CART_TABLE } = require('./query');
 const { getUserId, requireAdmin } = require('./authz');
 const razorpay = require('./razorpay');
 const { sendOrderConfirmationEmail } = require('./email');
@@ -132,6 +132,15 @@ exports.handler = async (event) => {
       // /products/{id} — deprecated, kept for backward compat
       if (httpMethod === 'GET' && pathSegments.length === 2) {
         return await handleGetProduct(pathSegments[1]);
+      }
+      // /products/{id}/reviews — list (public) or add (login required)
+      if (pathSegments.length === 3 && pathSegments[2] === 'reviews') {
+        if (httpMethod === 'GET') return await handleListReviews(pathSegments[1]);
+        if (httpMethod === 'POST') {
+          const userId = await getUserId(event);
+          if (!userId) return error(401, 'Authentication required');
+          return await handleAddReview(pathSegments[1], userId, body);
+        }
       }
     }
 
@@ -315,6 +324,19 @@ exports.handler = async (event) => {
 // PRODUCT HANDLERS
 // ═══════════════════════════════════════════════════════════════
 
+// Reviews maintain a running ratingSum (atomic ADD, see handleAddReview)
+// rather than a precomputed average, since DynamoDB can't atomically
+// recompute a division on write. The average is derived here, at read
+// time, instead - every place that used to read a stored `rating` field
+// (which was never actually written anywhere) calls this now.
+function deriveRating(p) {
+  const reviewCount = p.reviewCount || 0;
+  return {
+    rating: reviewCount > 0 ? Math.round((p.ratingSum / reviewCount) * 10) / 10 : 0,
+    reviewCount,
+  };
+}
+
 function mapProductSummary(p) {
   return {
     id: p.PK?.replace('PRODUCT#', ''),
@@ -333,8 +355,7 @@ function mapProductSummary(p) {
     trending: p.trending,
     featuredImage: p.featuredImage,
     images: p.images,
-    rating: p.rating || 0,
-    reviewCount: p.reviewCount || 0,
+    ...deriveRating(p),
   };
 }
 
@@ -502,12 +523,71 @@ async function handleGetProduct(slug) {
       tags: product.tags,
       images: product.images,
       featuredImage: product.featuredImage,
-      rating: product.rating || 0,
-      reviewCount: product.reviewCount || 0,
+      ...deriveRating(product),
       createdAt: product.createdAt,
       variants: variants.map(v => ({ color: v.color, sku: v.sku, stock: v.stock, images: v.images, salePrice: v.salePrice, regularPrice: v.regularPrice })),
     },
   });
+}
+
+async function handleListReviews(productId) {
+  const items = await queryGSI1(`PRODUCT#${productId}`, 'REVIEW#');
+  const reviews = items
+    .filter(i => i.entityType === 'REVIEW')
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')); // newest first
+  return respond(200, {
+    reviews: reviews.map(r => ({
+      reviewId: r.reviewId,
+      rating: r.rating,
+      reviewText: r.reviewText,
+      reviewerName: r.reviewerName,
+      createdAt: r.createdAt,
+    })),
+  });
+}
+
+async function handleAddReview(productId, userId, body) {
+  const { rating, reviewText, reviewerName } = JSON.parse(body);
+
+  const numRating = Number(rating);
+  if (!Number.isInteger(numRating) || numRating < 1 || numRating > 5) {
+    return error(400, 'Rating must be a whole number from 1 to 5.');
+  }
+  if (!reviewText || !reviewText.trim()) {
+    return error(400, 'Review text is required.');
+  }
+
+  const product = await getItem(MAIN_TABLE, { PK: `PRODUCT#${productId}`, SK: 'META' });
+  if (!product) return error(404, 'Product not found');
+
+  // One review per user per product. Exact match (not begins_with) since a
+  // begins_with check on GSI3SK could false-positive-match a different
+  // product whose ID happens to start with this one's ID.
+  const existing = await queryGSI3Exact(`USER#${userId}`, `REVIEW#${productId}`);
+  if (existing.length > 0) {
+    return error(400, 'You have already reviewed this product.');
+  }
+
+  const createdAt = new Date().toISOString();
+  const reviewId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  await putItem(MAIN_TABLE, {
+    PK: `PRODUCT#${productId}`, SK: `REVIEW#${createdAt}#${reviewId}`,
+    entityType: 'REVIEW',
+    GSI1PK: `PRODUCT#${productId}`, GSI1SK: `REVIEW#${createdAt}`,
+    GSI3PK: `USER#${userId}`, GSI3SK: `REVIEW#${productId}`,
+    reviewId, productId, userId,
+    rating: numRating,
+    reviewText: reviewText.trim(),
+    reviewerName: (reviewerName || '').trim() || 'Anonymous',
+    createdAt,
+  });
+
+  // Atomic counters (see incrementItem) — safe under concurrent reviewers,
+  // unlike a read-current-value-then-write approach.
+  await incrementItem(MAIN_TABLE, { PK: `PRODUCT#${productId}`, SK: 'META' }, { ratingSum: numRating, reviewCount: 1 });
+
+  return respond(201, { message: 'Review added', reviewId });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1196,7 +1276,7 @@ async function addWishlistItem(userId, productId) {
     GSI3PK: `USER#${userId}`, GSI3SK: `WISHLIST#${productId}`,
     productId, name: product.name, slug: product.slug,
     basePrice: product.basePrice, salePrice: product.salePrice,
-    featuredImage: product.featuredImage, rating: product.rating || 0,
+    featuredImage: product.featuredImage, rating: deriveRating(product).rating,
     addedAt: new Date().toISOString(),
   });
   return true;

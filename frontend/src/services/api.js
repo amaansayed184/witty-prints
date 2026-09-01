@@ -213,6 +213,14 @@ export const cartAPI = {
   clearCart: () => apiRequest('/cart', { method: 'DELETE' }),
 };
 
+export const reviewsAPI = {
+  getReviews: (productId) => apiRequest(`/products/${encodeURIComponent(productId)}/reviews`),
+  addReview: (productId, { rating, reviewText, reviewerName }) => apiRequest(`/products/${encodeURIComponent(productId)}/reviews`, {
+    method: 'POST',
+    body: JSON.stringify({ rating, reviewText, reviewerName }),
+  }),
+};
+
 export const wishlistAPI = {
   getWishlist: () => apiRequest('/wishlist'),
   addItem: (productId) => apiRequest('/wishlist', {

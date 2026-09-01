@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import ProductGallery from './components/ProductGallery';
 import ProductInfo from './components/ProductInfo';
 import ProductAccordion from './components/ProductAccordion';
+import ReviewsSection from './components/ReviewsSection';
 import StickyPurchaseBar from './components/StickyPurchaseBar';
 import RelatedProducts from './components/RelatedProducts';
 import productService from '../../services/product.service';
@@ -264,6 +265,9 @@ export default function ProductDetailsPage() {
 
             {/* Product description / wash care / delivery accordions */}
             <ProductAccordion product={product} />
+
+            {/* Ratings, review list, and the add-a-review form */}
+            <ReviewsSection productId={product.id} />
 
             {/* Related products grid */}
             <RelatedProducts products={relatedProductsList} />
