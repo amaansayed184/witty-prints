@@ -5,7 +5,7 @@ import { useNavigationStore } from '../../modules/shared/store/navigationStore';
 import UserMenu from './UserMenu';
 
 export default function NavbarActions() {
-  const { setSearchOpen, wishlist, cartItems, isLoggedIn, setLoginDrawerOpen } = useNavigationStore();
+  const { setSearchOpen, wishlist, cartItems } = useNavigationStore();
   const navigate = useNavigate();
 
   const totalCartQty = cartItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -13,11 +13,9 @@ export default function NavbarActions() {
 
   const handleWishlistClick = (e) => {
     e.preventDefault();
-    if (isLoggedIn) {
-      navigate('/my-account/wishlist');
-    } else {
-      setLoginDrawerOpen(true);
-    }
+    // Wishlist works for guests too now (local, unsynced until login) -
+    // see navigationStore.js and AccountPage.jsx's matching route exemption.
+    navigate('/my-account/wishlist');
   };
 
   return (

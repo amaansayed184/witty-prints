@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useNavigationStore } from '../shared/store/navigationStore';
 import AccountPageBanner from './components/AccountPageBanner';
 import AccountLayout from './components/AccountLayout';
@@ -7,20 +7,24 @@ import AccountLayout from './components/AccountLayout';
 /**
  * AccountPage
  * Top-level route wrapper for all /my-account/* pages.
- * Includes Auth Guard: redirects guests to home and opens Login Drawer.
+ * Includes Auth Guard: redirects guests to home and opens Login Drawer -
+ * except for /my-account/wishlist, which works for guests too (a local,
+ * unsynced wishlist until they log in - see navigationStore.js).
  */
 export default function AccountPage() {
   const { isLoggedIn, setLoginDrawerOpen } = useNavigationStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isGuestExemptRoute = location.pathname.endsWith('/wishlist');
 
   useEffect(() => {
-    if (!isLoggedIn) {
+    if (!isLoggedIn && !isGuestExemptRoute) {
       navigate('/', { replace: true });
       setLoginDrawerOpen(true);
     }
-  }, [isLoggedIn, navigate, setLoginDrawerOpen]);
+  }, [isLoggedIn, isGuestExemptRoute, navigate, setLoginDrawerOpen]);
 
-  if (!isLoggedIn) return null;
+  if (!isLoggedIn && !isGuestExemptRoute) return null;
 
   return (
     <div className="min-h-[60vh] bg-white">
