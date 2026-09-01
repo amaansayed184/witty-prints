@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Navigation, Pagination } from 'swiper/modules';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -7,12 +8,13 @@ import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
+// `link` is optional — only slides that should be clickable carry one.
 const bannerImages = [
-  "/hero pics/Custpmize-baby-onesie-and-romper-1536x683.jpg",
-  "/hero pics/Diwali-1536x683.jpg",
-  "/hero pics/Navratri-1536x683.jpg",
-  "/hero pics/Birthday-1536x683.jpg",
-  "/hero pics/ganesh chaturthi.jpg"
+  { src: "/hero pics/ganesh chaturthi.jpg", link: "/categories/ganesh-chaturthi" },
+  { src: "/hero pics/Custpmize-baby-onesie-and-romper-1536x683.jpg" },
+  { src: "/hero pics/Diwali-1536x683.jpg" },
+  { src: "/hero pics/Navratri-1536x683.jpg" },
+  { src: "/hero pics/Birthday-1536x683.jpg" },
 ];
 
 export default function HeroSlider() {
@@ -49,17 +51,26 @@ export default function HeroSlider() {
         onSlideChange={(swiper) => setActiveIndex(swiper.realIndex)}
         className="w-full h-full"
       >
-        {bannerImages.map((src, index) => (
-          <SwiperSlide key={src}>
+        {bannerImages.map(({ src, link }, index) => {
+          const image = (
             <img
               src={src}
               alt={`Witty Prints Banner ${index + 1}`}
-              className="w-full h-full object-cover object-center select-none pointer-events-none"
+              className={`w-full h-full object-cover object-center select-none ${link ? '' : 'pointer-events-none'}`}
               loading={index === 0 ? "eager" : "lazy"}
               fetchPriority={index === 0 ? "high" : "low"}
             />
-          </SwiperSlide>
-        ))}
+          );
+          return (
+            <SwiperSlide key={src}>
+              {link ? (
+                <Link to={link} className="block w-full h-full cursor-pointer">
+                  {image}
+                </Link>
+              ) : image}
+            </SwiperSlide>
+          );
+        })}
       </Swiper>
 
       {/* Navigation Arrows */}
