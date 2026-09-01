@@ -213,6 +213,29 @@ export const cartAPI = {
   clearCart: () => apiRequest('/cart', { method: 'DELETE' }),
 };
 
+export const wishlistAPI = {
+  getWishlist: () => apiRequest('/wishlist'),
+  addItem: (productId) => apiRequest('/wishlist', {
+    method: 'POST',
+    body: JSON.stringify({ productId }),
+  }),
+  removeItem: (productId) => apiRequest(`/wishlist/${encodeURIComponent(productId)}`, {
+    method: 'DELETE',
+  }),
+};
+
+/**
+ * Called once right after login/register — folds whatever the browser had
+ * in its logged-out cart/wishlist (built from localStorage) into the
+ * account's real server-side cart/wishlist.
+ */
+export const guestSyncAPI = {
+  mergeGuestData: (data) => apiRequest('/merge-guest-data', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+};
+
 /**
  * Checkout API — Razorpay integration
  */

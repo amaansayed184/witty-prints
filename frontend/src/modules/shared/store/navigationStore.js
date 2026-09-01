@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { cartAPI } from '../../../services/api';
+import { cartAPI, wishlistAPI, guestSyncAPI } from '../../../services/api';
 
 // Defensive localStorage utility
 const safeGetItem = (key, fallback = null) => {
@@ -83,22 +83,38 @@ export const useNavigationStore = create((set, get) => ({
   // Authentication States (supports both mock and real Cognito)
   isLoggedIn: isUserLoggedIn(),
   user: safeGetItem('witty_mock_user', null),
-  pendingAction: null,
 
-  setPendingAction: (action) => set({ pendingAction: action }),
+  /**
+   * Sends whatever's currently in the (just-logged-in) browser's cart and
+   * wishlist state to the backend merge endpoint, then overwrites local
+   * state with the authoritative merged result — the server, not this
+   * client, decides how guest and existing-account quantities combine.
+   * Fire-and-forget from loginUser()'s perspective: login itself doesn't
+   * wait on this, same tolerant-of-failure posture as syncCartWithAPI.
+   */
+  mergeGuestDataOnLogin: async () => {
+    const { cartItems, wishlist } = get();
+    if (cartItems.length === 0 && wishlist.length === 0) return;
 
-  executePendingAction: () => {
-    const { pendingAction, isLoggedIn, addToCart, toggleWishlist } = get();
-    if (!isLoggedIn || !pendingAction) return;
+    try {
+      await guestSyncAPI.mergeGuestData({
+        cartItems: cartItems.map(({ productId, name, color, size, quantity, price, image, customName, customPhotoKey }) => ({
+          productId, name, color, size, quantity, salePrice: price, image, customName, customPhotoKey,
+        })),
+        wishlistProductIds: wishlist,
+      });
 
-    if (pendingAction.type === 'CART') {
-      const { product, size, color, qty, customName, customPhotoKey } = pendingAction.payload;
-      addToCart(product, size, color, qty, customName, customPhotoKey);
-    } else if (pendingAction.type === 'WISHLIST') {
-      toggleWishlist(pendingAction.payload);
+      const [cartRes, wishlistRes] = await Promise.all([cartAPI.getCart(), wishlistAPI.getWishlist()]);
+      const mergedCartItems = cartRes.items || [];
+      const mergedWishlist = (wishlistRes.items || []).map((w) => w.productId);
+
+      safeSetItem('witty_cart_items', mergedCartItems);
+      safeSetItem('witty_wishlist', mergedWishlist);
+      set({ cartItems: mergedCartItems, wishlist: mergedWishlist });
+    } catch {
+      // Merge endpoint unreachable — the guest's local cart/wishlist just
+      // stays as local state, same as if they'd never logged in yet.
     }
-
-    set({ pendingAction: null });
   },
 
   /**
@@ -147,7 +163,7 @@ export const useNavigationStore = create((set, get) => ({
 
     safeSetItem('witty_mock_user', user);
     set({ isLoggedIn: true, user, isLoginDrawerOpen: false });
-    get().executePendingAction();
+    get().mergeGuestDataOnLogin();
   },
 
   /**
@@ -171,22 +187,26 @@ export const useNavigationStore = create((set, get) => ({
     set({ user: updated });
   },
 
+  // Cart and wishlist deliberately survive logout — they're guest-owned
+  // browser state now, not account state, so logging out just returns to
+  // browsing as a guest with whatever's already in the cart. Orders are
+  // genuinely account-specific and always cleared.
   logout: () => {
     safeRemoveItem('witty_mock_user');
-    safeRemoveItem('witty_cart_items');
-    safeRemoveItem('witty_wishlist');
     safeRemoveItem('witty_orders');
     safeRemoveItem('witty_access_token');
     safeRemoveItem('witty_id_token');
     safeRemoveItem('witty_refresh_token');
     safeRemoveItem('witty_is_admin');
     safeRemoveItem('witty_session_start');
-    set({ isLoggedIn: false, user: null, cartItems: [], wishlist: [], orders: [] });
+    set({ isLoggedIn: false, user: null, orders: [] });
   },
 
-  // Wishlist, Cart & Orders with localStorage persistence + API fallback
-  wishlist: isUserLoggedIn() ? safeGetItem('witty_wishlist', []) : [],
-  cartItems: isUserLoggedIn() ? safeGetItem('witty_cart_items', []) : [],
+  // Wishlist & Cart persist for guests too now (localStorage-only until
+  // login, then synced/merged with the backend — see mergeGuestDataOnLogin).
+  // Orders stay gated on login since they're never meaningful for a guest.
+  wishlist: safeGetItem('witty_wishlist', []),
+  cartItems: safeGetItem('witty_cart_items', []),
   orders: isUserLoggedIn() ? safeGetItem('witty_orders', []) : [],
 
   addOrder: (order) => {
@@ -196,24 +216,22 @@ export const useNavigationStore = create((set, get) => ({
     set({ orders: updated });
   },
 
-  // Cart Mutators with API sync
+  // Cart Mutators — work for guests (localStorage only) and logged-in
+  // users (localStorage + best-effort API sync) alike.
   addToCart: (product, size = '0-3 Months', color = 'White', qty = 1, customName = '', customPhotoKey = null) => {
     const { isLoggedIn, cartItems } = get();
-    if (!isLoggedIn) {
-      set({
-        pendingAction: { type: 'CART', payload: { product, size, color, qty, customName, customPhotoKey } },
-        isLoginDrawerOpen: true,
-      });
-      return;
-    }
 
     // A different printed name or uploaded photo makes this a different
     // line item, not a quantity bump of the same one — folded into the id
     // so it gets its own cart row instead of merging with an unrelated order.
+    // Must match the backend's own item-key format exactly (buildCartItemId
+    // in api.js) — this id is what removeItem/updateQty send back as
+    // `itemId` for the backend to look up, so a mismatched format here
+    // means those calls silently no-op against a key that doesn't exist.
     const personalizationSuffix = (customName || customPhotoKey)
       ? `-${encodeURIComponent(customName || '')}-${encodeURIComponent(customPhotoKey || '')}`
       : '';
-    const itemId = `var-${product.id}-${size.replace(/\s+/g, '')}-${color}${personalizationSuffix}`;
+    const itemId = `${product.id}-${color}-${size}${personalizationSuffix}`;
     const existingIndex = cartItems.findIndex(item => item.id === itemId);
 
     let newCartItems = [...cartItems];
@@ -243,28 +261,31 @@ export const useNavigationStore = create((set, get) => ({
     safeSetItem('witty_cart_items', newCartItems);
     set({ cartItems: newCartItems });
 
-    // Async API sync (non-blocking)
-    syncCartWithAPI({
-      type: 'add',
-      payload: {
-        productId: product.id,
-        name: product.name || product.title,
-        color,
-        size,
-        quantity: qty,
-        salePrice: product.salePrice || product.price,
-        image: product.image || '',
-        customName: customName || '',
-        customPhotoKey: customPhotoKey || null,
-      },
-    });
+    // Async API sync (non-blocking) — guests stay localStorage-only until
+    // they log in, at which point mergeGuestDataOnLogin folds this in.
+    if (isLoggedIn) {
+      syncCartWithAPI({
+        type: 'add',
+        payload: {
+          productId: product.id,
+          name: product.name || product.title,
+          color,
+          size,
+          quantity: qty,
+          salePrice: product.salePrice || product.price,
+          image: product.image || '',
+          customName: customName || '',
+          customPhotoKey: customPhotoKey || null,
+        },
+      });
+    }
   },
 
   removeItem: (id) => {
     const newCartItems = get().cartItems.filter(item => item.id !== id);
     safeSetItem('witty_cart_items', newCartItems);
     set({ cartItems: newCartItems });
-    syncCartWithAPI({ type: 'update', itemId: id, quantity: 0 });
+    if (get().isLoggedIn) syncCartWithAPI({ type: 'update', itemId: id, quantity: 0 });
   },
 
   updateQty: (id, quantity) => {
@@ -273,40 +294,41 @@ export const useNavigationStore = create((set, get) => ({
     );
     safeSetItem('witty_cart_items', newCartItems);
     set({ cartItems: newCartItems });
-    syncCartWithAPI({ type: 'update', itemId: id, quantity });
+    if (get().isLoggedIn) syncCartWithAPI({ type: 'update', itemId: id, quantity });
   },
 
   clearCart: () => {
     safeRemoveItem('witty_cart_items');
     set({ cartItems: [] });
-    syncCartWithAPI({ type: 'clear' });
+    if (get().isLoggedIn) syncCartWithAPI({ type: 'clear' });
   },
 
-  // Wishlist Mutators
+  // Wishlist Mutators — same guest-first posture as the cart above.
   toggleWishlist: (productId) => {
     const { isLoggedIn, wishlist } = get();
-    if (!isLoggedIn) {
-      set({
-        pendingAction: { type: 'WISHLIST', payload: productId },
-        isLoginDrawerOpen: true,
-      });
-      return;
-    }
+    const adding = !wishlist.includes(productId);
 
-    let newWishlist = [...wishlist];
-    if (wishlist.includes(productId)) {
-      newWishlist = newWishlist.filter(id => id !== productId);
-    } else {
-      newWishlist.push(productId);
-    }
+    const newWishlist = adding
+      ? [...wishlist, productId]
+      : wishlist.filter(id => id !== productId);
 
     safeSetItem('witty_wishlist', newWishlist);
     set({ wishlist: newWishlist });
+
+    if (isLoggedIn) {
+      const syncCall = adding ? wishlistAPI.addItem(productId) : wishlistAPI.removeItem(productId);
+      syncCall.catch(() => {
+        // API unavailable — localStorage fallback is fine, same posture as syncCartWithAPI
+      });
+    }
   },
 
   removeFromWishlist: (productId) => {
     const newWishlist = get().wishlist.filter(id => id !== productId);
     safeSetItem('witty_wishlist', newWishlist);
     set({ wishlist: newWishlist });
+    if (get().isLoggedIn) {
+      wishlistAPI.removeItem(productId).catch(() => {});
+    }
   },
 }));

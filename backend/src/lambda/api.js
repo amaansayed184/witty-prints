@@ -156,6 +156,15 @@ exports.handler = async (event) => {
       if (httpMethod === 'DELETE') return await handleClearCart(userId);
     }
 
+    // ── GUEST DATA MERGE (called once right after login/register — folds
+    // whatever the browser had in its logged-out cart/wishlist into the
+    // account's real, server-side cart/wishlist) ──
+    if (pathSegments[0] === 'merge-guest-data' && httpMethod === 'POST') {
+      const userId = await getUserId(event);
+      if (!userId) return error(401, 'Authentication required');
+      return await handleMergeGuestData(userId, body);
+    }
+
     // ── CHECKOUT ──
     if (pathSegments[0] === 'checkout') {
       if (httpMethod === 'POST' && pathSegments.length === 1) {
@@ -255,6 +264,7 @@ exports.handler = async (event) => {
       if (!userId) return error(401, 'Authentication required');
       if (httpMethod === 'GET') return await handleGetWishlist(userId);
       if (httpMethod === 'POST') return await handleAddToWishlist(userId, body);
+      if (httpMethod === 'DELETE' && pathSegments[1]) return await handleRemoveFromWishlist(userId, pathSegments[1]);
     }
 
     // ── AUTH ──
@@ -551,15 +561,21 @@ async function handleGetCart(userId) {
   });
 }
 
-async function handleAddToCart(userId, body) {
-  const { productId, name, color, size, quantity = 1, salePrice, image, customName, customPhotoKey } = JSON.parse(body);
-  // customName/customPhotoKey (the personalization) are part of the item's
-  // identity — two cart entries for the same product/color/size but
-  // different personalization are different line items, not one to merge.
+// customName/customPhotoKey (the personalization) are part of the item's
+// identity — two cart entries for the same product/color/size but
+// different personalization are different line items, not one to merge.
+// Shared by handleAddToCart and handleMergeGuestData so a guest cart's item
+// IDs line up exactly with what an authenticated add-to-cart would produce.
+function buildCartItemId(productId, color, size, customName, customPhotoKey) {
   const personalizationSuffix = customName || customPhotoKey
     ? `-${encodeURIComponent(customName || '')}-${encodeURIComponent(customPhotoKey || '')}`
     : '';
-  const itemId = `${productId}-${color}-${size}${personalizationSuffix}`;
+  return `${productId}-${color}-${size}${personalizationSuffix}`;
+}
+
+async function handleAddToCart(userId, body) {
+  const { productId, name, color, size, quantity = 1, salePrice, image, customName, customPhotoKey } = JSON.parse(body);
+  const itemId = buildCartItemId(productId, color, size, customName, customPhotoKey);
   // A photo key only ever belongs to the user who requested its upload URL
   // (see handleGetPhotoUploadUrl) — reject anything that isn't under this
   // caller's own prefix, so one customer can't attach another's photo to
@@ -1168,15 +1184,76 @@ async function handleGetWishlist(userId) {
   });
 }
 
-async function handleAddToWishlist(userId, body) {
-  const { productId, name, salePrice, featuredImage } = JSON.parse(body);
+// Looks up the product server-side rather than trusting client-supplied
+// name/price/image — same posture as checkout's server-computed pricing.
+// Also shared by handleMergeGuestData for the same reason.
+async function addWishlistItem(userId, productId) {
+  const product = await getItem(MAIN_TABLE, { PK: `PRODUCT#${productId}`, SK: 'META' });
+  if (!product) return false; // stale/deleted product id — nothing to add
   await putItem(MAIN_TABLE, {
     PK: `USER#${userId}`, SK: `WISHLIST#${productId}`, entityType: 'WISHLIST',
     GSI3PK: `USER#${userId}`, GSI3SK: `WISHLIST#${productId}`,
-    productId, name, salePrice, featuredImage,
+    productId, name: product.name, salePrice: product.salePrice, featuredImage: product.featuredImage,
     addedAt: new Date().toISOString(),
   });
+  return true;
+}
+
+async function handleAddToWishlist(userId, body) {
+  const { productId } = JSON.parse(body);
+  const added = await addWishlistItem(userId, productId);
+  if (!added) return error(404, 'Product not found');
   return respond(201, { message: 'Added to wishlist' });
+}
+
+async function handleRemoveFromWishlist(userId, productId) {
+  await deleteItem(MAIN_TABLE, { PK: `USER#${userId}`, SK: `WISHLIST#${productId}` });
+  return respond(200, { message: 'Removed from wishlist' });
+}
+
+// Folds a just-logged-in browser's guest cart/wishlist (built from
+// localStorage, so untrusted) into the account's real server-side data.
+// Cart: sums quantities against whatever's already in the account cart,
+// keyed by the same item id addToCart would compute, so a guest line item
+// that matches an existing account line item merges instead of duplicating.
+// Wishlist: union, re-validated against real product data (addWishlistItem
+// above) rather than trusting whatever the guest's localStorage snapshot
+// says a product is named/priced. Malformed or stale entries are skipped
+// rather than failing the whole merge — a bad localStorage snapshot
+// shouldn't block the rest of a real cart from coming through.
+async function handleMergeGuestData(userId, body) {
+  const { cartItems = [], wishlistProductIds = [] } = JSON.parse(body);
+
+  const existing = await queryByPK(CART_TABLE, `USER#${userId}`, 'CART#');
+  const existingByItemId = new Map(
+    existing.filter(i => i.entityType === 'CART_ITEM').map(i => [i.SK.replace('CART#', ''), i])
+  );
+
+  for (const guestItem of cartItems) {
+    const { productId, name, color, size, quantity, salePrice, image, customName, customPhotoKey } = guestItem || {};
+    if (!productId || !color || !size || !(quantity > 0)) continue;
+    // Same ownership check as handleAddToCart — a guest snapshot could
+    // claim a customPhotoKey it doesn't actually own.
+    if (customPhotoKey && !customPhotoKey.startsWith(`${userId}/`)) continue;
+
+    const itemId = buildCartItemId(productId, color, size, customName, customPhotoKey);
+    const mergedQuantity = (existingByItemId.get(itemId)?.quantity || 0) + quantity;
+
+    await putItem(CART_TABLE, {
+      PK: `USER#${userId}`, SK: `CART#${itemId}`, entityType: 'CART_ITEM',
+      GSI3PK: `USER#${userId}`, GSI3SK: `CART#${itemId}`,
+      productId, name, color, size, quantity: mergedQuantity, salePrice, image, userId,
+      customName: customName || null,
+      customPhotoKey: customPhotoKey || null,
+      ttl: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
+    });
+  }
+
+  for (const productId of wishlistProductIds) {
+    if (productId) await addWishlistItem(userId, productId);
+  }
+
+  return respond(200, { message: 'Guest data merged' });
 }
 
 // ═══════════════════════════════════════════════════════════════
