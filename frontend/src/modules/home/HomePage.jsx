@@ -10,6 +10,7 @@ import RecentlyViewedSection from './components/RecentlyViewedSection/RecentlyVi
 import WhyParentsLoveUs from './components/WhyParentsLoveUs/WhyParentsLoveUs';
 import Testimonials from './components/Testimonials/Testimonials';
 import ContactFAQ from './components/ContactFAQ/ContactFAQ';
+import WhatsAppButton from './components/WhatsAppButton/WhatsAppButton';
 import gsap from 'gsap';
 
 export default function HomePage() {
@@ -86,6 +87,10 @@ export default function HomePage() {
       <div ref={addToRef} className="!mt-0">
         <ContactFAQ />
       </div>
+
+      {/* Floating WhatsApp chat button — fixed position, outside the
+          stagger-reveal flow above */}
+      <WhatsAppButton />
 
     </div>
   );
