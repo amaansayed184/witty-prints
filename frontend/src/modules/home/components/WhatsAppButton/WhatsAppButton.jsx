@@ -13,7 +13,7 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
-      className="fixed bottom-5 right-5 z-40 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#25D366] shadow-lg shadow-black/20 flex items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95"
+      className="fixed bottom-9 right-9 z-40 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#25D366] shadow-lg shadow-black/20 flex items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95"
     >
       <img
         src="/logos/whatsapp.png"
