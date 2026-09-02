@@ -110,7 +110,12 @@ export default function CheckoutPage() {
   else if (subtotal >= 1797) festivalSavings = 200;
   else if (subtotal >= 1198) festivalSavings = 100;
   const couponDiscount = appliedCoupon?.discount || 0;
-  const total = Math.max(0, subtotal - festivalSavings - couponDiscount);
+  // Must match handleCheckout's shipping calc exactly (api.js) - this was
+  // previously left out of the displayed total entirely, so the number
+  // shown here was always ₹49 short of what Razorpay actually charged for
+  // any order under ₹999 without free-shipping coupon.
+  const shippingFee = appliedCoupon?.freeShipping ? 0 : (subtotal >= 999 ? 0 : 49);
+  const total = Math.max(0, subtotal - festivalSavings - couponDiscount) + shippingFee;
 
   async function handleApplyCoupon() {
     if (!couponCode.trim()) return;
@@ -503,6 +508,7 @@ export default function CheckoutPage() {
                     festivalSavings={festivalSavings}
                     couponCode={appliedCoupon?.code}
                     couponDiscount={couponDiscount}
+                    shippingFee={shippingFee}
                     total={total}
                   />
 

@@ -14,7 +14,7 @@ import { useNavigationStore } from '../../shared/store/navigationStore';
  *   - Line item subtotal.
  * - Flat borders (#e5e5e5), bold text, exact WooCommerce styling.
  */
-export default function OrderSummary({ cartItems, subtotal, festivalSavings, couponCode, couponDiscount = 0, total }) {
+export default function OrderSummary({ cartItems, subtotal, festivalSavings, couponCode, couponDiscount = 0, shippingFee = 0, total }) {
   const { removeItem, updateQty } = useNavigationStore();
 
   return (
@@ -144,6 +144,15 @@ export default function OrderSummary({ cartItems, subtotal, festivalSavings, cou
             <span className="font-bold text-green-600">−₹{couponDiscount.toFixed(2)}</span>
           </div>
         )}
+
+        <div className="flex justify-between items-center text-[18px] text-[#333] border-b border-[#e5e5e5] pb-3 px-1">
+          <span>Shipping</span>
+          {shippingFee > 0 ? (
+            <span className="font-bold text-[#5b3d8e]">₹{shippingFee.toFixed(2)}</span>
+          ) : (
+            <span className="font-bold text-green-600">Free</span>
+          )}
+        </div>
 
         <div className="flex justify-between items-center text-[18px] text-[#333] pb-1 px-1">
           <span className="font-bold">Total</span>
