@@ -13,6 +13,7 @@ const FESTIVALS = [
   { value: 'mothers-day', label: "Mother's Day" },
   { value: 'relationship', label: 'Relationship' },
   { value: 'navratri', label: 'Navratri' },
+  { value: 'ganesh-chaturthi', label: 'Ganesh Chaturthi' },
 ];
 
 /**
