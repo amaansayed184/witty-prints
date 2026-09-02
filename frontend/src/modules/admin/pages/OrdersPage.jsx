@@ -93,6 +93,23 @@ export default function OrdersPage() {
     }
   }
 
+  // COD orders start (and stay) paymentStatus: 'pending' forever — there's
+  // no online payment to confirm — until an admin confirms cash was
+  // actually collected on delivery. Keeps the detail modal open (unlike
+  // handleStatusUpdate above) so the updated "Paid" state is visible
+  // immediately rather than needing to reopen the order.
+  async function handleMarkPaid(order) {
+    const orderId = order.orderId || order.PK?.replace('ORDER#', '');
+    try {
+      await adminAPI.markOrderPaid(orderId);
+      const updated = { ...order, paymentStatus: 'paid' };
+      setOrders(orders.map((o) => ((o.orderId === orderId || o.PK === `ORDER#${orderId}`) ? updated : o)));
+      setSelectedOrder(updated);
+    } catch {
+      alert('Failed to mark order as paid');
+    }
+  }
+
   const statusColors = {
     pending: 'bg-yellow-100 text-yellow-800',
     confirmed: 'bg-blue-100 text-blue-800',
@@ -290,6 +307,14 @@ export default function OrdersPage() {
                   <p className="text-sm text-gray-500">Payment</p>
                   <p className="font-medium">{selectedOrder.paymentStatus || 'pending'}</p>
                   <p className="text-xs text-gray-400">{selectedOrder.paymentMethod || 'Razorpay'}</p>
+                  {selectedOrder.paymentMethod === 'COD' && selectedOrder.paymentStatus !== 'paid' && (
+                    <button
+                      onClick={() => handleMarkPaid(selectedOrder)}
+                      className="mt-1.5 px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-lg transition-colors"
+                    >
+                      Mark as Paid
+                    </button>
+                  )}
                 </div>
               </div>
 

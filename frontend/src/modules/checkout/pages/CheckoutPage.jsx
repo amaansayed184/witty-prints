@@ -98,6 +98,7 @@ export default function CheckoutPage() {
   const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discount, freeShipping }
   const [couponError, setCouponError] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('Razorpay'); // 'Razorpay' | 'COD'
 
   // ── Cart calculations ──────────────────────────────────────────────────────
   // This is only ever a pre-submit estimate — the backend re-derives every
@@ -110,11 +111,9 @@ export default function CheckoutPage() {
   else if (subtotal >= 1797) festivalSavings = 200;
   else if (subtotal >= 1198) festivalSavings = 100;
   const couponDiscount = appliedCoupon?.discount || 0;
-  // Must match handleCheckout's shipping calc exactly (api.js) - this was
-  // previously left out of the displayed total entirely, so the number
-  // shown here was always ₹49 short of what Razorpay actually charged for
-  // any order under ₹999 without free-shipping coupon.
-  const shippingFee = appliedCoupon?.freeShipping ? 0 : (subtotal >= 999 ? 0 : 49);
+  // Must match handleCheckout's shipping calc exactly (api.js): COD carries
+  // a flat ₹50 handling fee, online payment is free at any order size.
+  const shippingFee = paymentMethod === 'COD' ? 50 : 0;
   const total = Math.max(0, subtotal - festivalSavings - couponDiscount) + shippingFee;
 
   async function handleApplyCoupon() {
@@ -245,7 +244,7 @@ export default function CheckoutPage() {
         customerEmail: billing.email,
         customerPhone: billing.phone,
         orderNotes,
-        paymentMethod: 'Razorpay',
+        paymentMethod,
       });
     } catch (apiErr) {
       setPlacing(false);
@@ -254,6 +253,24 @@ export default function CheckoutPage() {
     }
 
     const { order: backendOrder, paymentDetails } = response;
+
+    // COD: the order is already placed server-side with nothing to pay
+    // online right now — no Razorpay popup, no signature to verify. Same
+    // final steps finalizePayment takes on success, minus the payment
+    // confirmation call that doesn't apply here.
+    if (paymentDetails.codOrder) {
+      const order = {
+        ...backendOrder,
+        orderId: backendOrder.orderId,
+        date: backendOrder.createdAt
+          ? new Date(backendOrder.createdAt).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })
+          : new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }),
+      };
+      addOrder(order);
+      clearCart();
+      navigate('/order-success', { state: { order } });
+      return;
+    }
 
     // Shared by both the real Razorpay success handler and the demo-mode
     // path below — confirms payment server-side, then builds the same
@@ -515,8 +532,8 @@ export default function CheckoutPage() {
                   {/* Festival savings info */}
                   <FestivalSavingsCard subtotal={subtotal} />
 
-                  {/* Razorpay integration select */}
-                  <PaymentMethod />
+                  {/* Payment method: Razorpay (online) or Cash on Delivery */}
+                  <PaymentMethod value={paymentMethod} onChange={setPaymentMethod} />
 
                   {/* Demo payment mode notice — see PROJECT_STATUS.md §3
                       Problem 3. Only shown while this account has no real

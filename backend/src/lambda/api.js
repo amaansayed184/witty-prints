@@ -825,7 +825,11 @@ async function handleCheckout(body, event, userId) {
   const couponResult = await evaluateCoupon(couponCode, subtotal);
   const discount = couponResult.valid ? couponResult.discount : 0;
 
-  const shipping = (couponResult.valid && couponResult.freeShipping) ? 0 : (subtotal >= 999 ? 0 : 49);
+  // Shipping is purely payment-method-driven now: COD carries a flat ₹50
+  // handling fee (cash collection has a real cost), online payment (any
+  // order size) is free - replaces the old ₹999-threshold rule entirely.
+  const isCOD = paymentMethod === 'COD';
+  const shipping = isCOD ? 50 : 0;
   total = Math.max(0, subtotal - festivalSavings - discount) + shipping;
 
   // Apply wallet points
@@ -843,20 +847,24 @@ async function handleCheckout(body, event, userId) {
 
   // Create the real Razorpay Order BEFORE writing anything to our own table.
   // If this fails, the customer sees a real error instead of a fake success
-  // with nothing actually charged.
-  let razorpayOrderId, razorpayKeyId, razorpayMock = false;
-  try {
-    const rzpOrder = await razorpay.createOrder({
-      amount: Math.round(total * 100), // paise
-      currency: 'INR',
-      receipt: orderId,
-    });
-    razorpayOrderId = rzpOrder.razorpayOrderId;
-    razorpayKeyId = rzpOrder.keyId;
-    razorpayMock = rzpOrder.mock || false;
-  } catch (err) {
-    console.error('Razorpay order creation failed:', err.message);
-    return error(502, 'Unable to start payment. Please try again in a moment.');
+  // with nothing actually charged. Skipped entirely for COD — there's no
+  // online payment step at all; the order goes straight to 'pending' and
+  // stays that way until an admin marks it paid on delivery.
+  let razorpayOrderId = null, razorpayKeyId = null, razorpayMock = false;
+  if (!isCOD) {
+    try {
+      const rzpOrder = await razorpay.createOrder({
+        amount: Math.round(total * 100), // paise
+        currency: 'INR',
+        receipt: orderId,
+      });
+      razorpayOrderId = rzpOrder.razorpayOrderId;
+      razorpayKeyId = rzpOrder.keyId;
+      razorpayMock = rzpOrder.mock || false;
+    } catch (err) {
+      console.error('Razorpay order creation failed:', err.message);
+      return error(502, 'Unable to start payment. Please try again in a moment.');
+    }
   }
 
   const order = {
@@ -866,7 +874,7 @@ async function handleCheckout(body, event, userId) {
     orderId, userId,
     items: orderItems,
     subtotal, discount, festivalSavings, shipping, total,
-    walletDeduction, addressId: addressId || null, paymentMethod: paymentMethod || 'Razorpay',
+    walletDeduction, addressId: addressId || null, paymentMethod: isCOD ? 'COD' : (paymentMethod || 'Razorpay'),
     shippingAddress: shippingAddress || null,
     billingAddress: billingAddress || null,
     customerName: customerName || null,
@@ -929,6 +937,9 @@ async function handleCheckout(body, event, userId) {
       // Demo-only — see razorpay.js's MOCK_ENABLED. Tells the frontend to
       // simulate payment instead of opening the real Razorpay widget.
       mock: razorpayMock,
+      // Tells the frontend to skip the Razorpay flow entirely — the order
+      // is already placed, nothing left to pay online right now.
+      codOrder: isCOD,
     },
     walletUsed: walletDeduction,
   });
