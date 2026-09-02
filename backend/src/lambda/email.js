@@ -68,4 +68,33 @@ async function sendOrderConfirmationEmail(order) {
   }
 }
 
-module.exports = { sendOrderConfirmationEmail };
+/**
+ * Unlike sendOrderConfirmationEmail, this throws on failure - the caller
+ * (handleRequestOtp) needs to know sending genuinely failed rather than
+ * silently telling the customer "code sent" for a code that never arrives.
+ */
+async function sendOtpEmail(email, code) {
+  if (!FROM_ADDRESS) throw new Error('Email sending is not configured.');
+
+  await ses.send(new SendEmailCommand({
+    FromEmailAddress: `Witty Prints <${FROM_ADDRESS}>`,
+    Destination: { ToAddresses: [email] },
+    Content: {
+      Simple: {
+        Subject: { Data: `${code} is your Witty Prints verification code` },
+        Body: {
+          Html: {
+            Data: `
+              <div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1f1a3d;">
+                <h2 style="color:#5b3d91;">Your verification code</h2>
+                <p style="font-size:32px;font-weight:bold;letter-spacing:4px;margin:24px 0;">${code}</p>
+                <p style="font-size:14px;color:#555;">This code expires in 5 minutes. If you didn't request this, you can safely ignore this email.</p>
+              </div>`,
+          },
+        },
+      },
+    },
+  }));
+}
+
+module.exports = { sendOrderConfirmationEmail, sendOtpEmail };

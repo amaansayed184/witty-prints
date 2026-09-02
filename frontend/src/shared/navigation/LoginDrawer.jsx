@@ -35,6 +35,15 @@ export default function LoginDrawer() {
   const [loading,       setLoading]       = useState(false);
   const [loginError,    setLoginError]    = useState(null);
 
+  // Email OTP — a second way in alongside password, not a replacement.
+  const [loginMode,  setLoginMode]  = useState('password'); // 'password' | 'otp'
+  const [otpStep,    setOtpStep]    = useState('email');    // 'email' | 'code'
+  const [otpEmail,   setOtpEmail]   = useState('');
+  const [otpCode,    setOtpCode]    = useState('');
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpError,   setOtpError]   = useState(null);
+  const [otpNotice,  setOtpNotice]  = useState(null);
+
   // ── GSAP open / close animation ──────────────────────────────────────────
   useEffect(() => {
     if (isLoginDrawerOpen) {
@@ -56,11 +65,19 @@ export default function LoginDrawer() {
     return () => window.removeEventListener('keydown', onKey);
   }, [setLoginDrawerOpen]);
 
-  // Clear error when drawer closes
+  // Clear error/OTP state when drawer closes — a stale "code sent" step
+  // shouldn't greet the next time this drawer opens.
   useEffect(() => {
     if (!isLoginDrawerOpen) {
       setLoginError(null);
       setLoading(false);
+      setLoginMode('password');
+      setOtpStep('email');
+      setOtpEmail('');
+      setOtpCode('');
+      setOtpLoading(false);
+      setOtpError(null);
+      setOtpNotice(null);
     }
   }, [isLoginDrawerOpen]);
 
@@ -122,6 +139,50 @@ export default function LoginDrawer() {
     }
   };
 
+  const handleSendOtp = async (e) => {
+    e.preventDefault();
+    setOtpError(null);
+    setOtpNotice(null);
+
+    if (!otpEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(otpEmail.trim())) {
+      setOtpError('Please enter a valid email address.');
+      return;
+    }
+
+    setOtpLoading(true);
+    try {
+      await authAPI.requestOtp(otpEmail.trim());
+      setOtpStep('code');
+      setOtpNotice(`We sent a 6-digit code to ${otpEmail.trim()}.`);
+    } catch (err) {
+      setOtpError(err.message || 'Could not send a code right now. Please try again.');
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setOtpError(null);
+
+    if (!otpCode.trim()) {
+      setOtpError('Please enter the code from your email.');
+      return;
+    }
+
+    setOtpLoading(true);
+    try {
+      const response = await authAPI.verifyOtp(otpEmail.trim(), otpCode.trim());
+      loginUser(otpEmail.trim(), response.tokens, response.user);
+      handleClose();
+      afterAuthSuccess();
+    } catch (err) {
+      setOtpError(err.message || 'Incorrect code. Please try again.');
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
   const handleCreateAccount = () => {
     handleClose();
     navigate('/auth/register', { state: { from: location.pathname } });
@@ -161,7 +222,30 @@ export default function LoginDrawer() {
           </button>
         </div>
 
-        {/* ── Form ────────────────────────────────────────────────────────── */}
+        {/* ── Mode toggle: Password vs Email OTP ─────────────────────────────── */}
+        <div className="flex px-6 pt-5 gap-1 border-b border-gray-200">
+          <button
+            type="button"
+            onClick={() => setLoginMode('password')}
+            className={`px-3 pb-3 text-sm font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
+              loginMode === 'password' ? 'border-[#5b3d8e] text-[#5b3d8e]' : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Password
+          </button>
+          <button
+            type="button"
+            onClick={() => setLoginMode('otp')}
+            className={`px-3 pb-3 text-sm font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
+              loginMode === 'otp' ? 'border-[#5b3d8e] text-[#5b3d8e]' : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Email OTP
+          </button>
+        </div>
+
+        {/* ── Password Form ───────────────────────────────────────────────── */}
+        {loginMode === 'password' && (
         <form onSubmit={handleLogin} noValidate className="px-6 pt-6 pb-4 flex flex-col gap-4">
           {/* Username / Email */}
           <div className="flex flex-col gap-1">
@@ -252,6 +336,106 @@ export default function LoginDrawer() {
             </button>
           </div>
         </form>
+        )}
+
+        {/* ── Email OTP Form ──────────────────────────────────────────────── */}
+        {loginMode === 'otp' && (
+          <div className="px-6 pt-6 pb-4 flex flex-col gap-4">
+            {otpStep === 'email' ? (
+              <form onSubmit={handleSendOtp} noValidate className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="otp-email" className="text-sm text-gray-700">
+                    Email address&nbsp;
+                    <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="otp-email"
+                    type="email"
+                    value={otpEmail}
+                    onChange={(e) => setOtpEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                    className="w-full h-10 px-3 border border-gray-300 rounded-[3px] text-sm text-gray-900 bg-white outline-none focus:border-[#5b3d8e] focus:ring-1 focus:ring-[#5b3d8e] transition-all"
+                  />
+                </div>
+
+                {otpError && (
+                  <div className="bg-red-50 border border-red-200 rounded-[3px] px-4 py-3">
+                    <p className="text-sm text-red-700">{otpError}</p>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={otpLoading}
+                  className="w-full h-12 bg-[#5b3d8e] hover:bg-[#4a3075] text-white text-sm font-semibold rounded-[3px] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {otpLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Sending code...
+                    </>
+                  ) : (
+                    'Send Code'
+                  )}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOtp} noValidate className="flex flex-col gap-4">
+                {otpNotice && (
+                  <p className="text-sm text-gray-600">{otpNotice}</p>
+                )}
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="otp-code" className="text-sm text-gray-700">
+                    6-digit code&nbsp;
+                    <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    required
+                    autoComplete="one-time-code"
+                    className="w-full h-10 px-3 border border-gray-300 rounded-[3px] text-sm text-gray-900 bg-white outline-none focus:border-[#5b3d8e] focus:ring-1 focus:ring-[#5b3d8e] transition-all tracking-[6px] text-center font-semibold"
+                  />
+                </div>
+
+                {otpError && (
+                  <div className="bg-red-50 border border-red-200 rounded-[3px] px-4 py-3">
+                    <p className="text-sm text-red-700">{otpError}</p>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={otpLoading}
+                  className="w-full h-12 bg-[#5b3d8e] hover:bg-[#4a3075] text-white text-sm font-semibold rounded-[3px] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {otpLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Verifying...
+                    </>
+                  ) : (
+                    'Verify & Sign In'
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setOtpStep('email'); setOtpCode(''); setOtpError(null); setOtpNotice(null); }}
+                  className="text-sm text-gray-500 hover:text-gray-700 hover:underline self-center cursor-pointer"
+                >
+                  Use a different email
+                </button>
+              </form>
+            )}
+          </div>
+        )}
 
         {/* ── Illustration + Create Account ────────────────────────────────── */}
         <div className="flex flex-col items-center gap-3 pt-6 pb-8 px-6 border-t border-gray-100">

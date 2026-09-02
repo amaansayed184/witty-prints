@@ -176,6 +176,18 @@ export const authAPI = {
     silent: true,
   }),
 
+  requestOtp: (email) => apiRequest('/auth', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'request-otp', email }),
+    silent: true,
+  }),
+
+  verifyOtp: (email, code) => apiRequest('/auth', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'verify-otp', email, code }),
+    silent: true,
+  }),
+
   confirmRegister: (email, code) => apiRequest('/auth', {
     method: 'POST',
     body: JSON.stringify({ action: 'confirm-register', email, code }),

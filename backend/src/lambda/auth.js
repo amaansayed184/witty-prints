@@ -1,6 +1,8 @@
-const { CognitoIdentityProviderClient, SignUpCommand, InitiateAuthCommand, GetUserCommand, AdminConfirmSignUpCommand, AdminCreateUserCommand, AdminSetUserPasswordCommand, ChangePasswordCommand } = require('@aws-sdk/client-cognito-identity-provider');
-const { getItem, putItem, updateItem, MAIN_TABLE } = require('./query');
+const { CognitoIdentityProviderClient, SignUpCommand, InitiateAuthCommand, GetUserCommand, AdminGetUserCommand, AdminConfirmSignUpCommand, AdminCreateUserCommand, AdminSetUserPasswordCommand, ChangePasswordCommand } = require('@aws-sdk/client-cognito-identity-provider');
+const crypto = require('crypto');
+const { getItem, putItem, updateItem, deleteItem, MAIN_TABLE } = require('./query');
 const { requireAdmin, getUserId } = require('./authz');
+const { sendOtpEmail } = require('./email');
 
 const cognito = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION });
 const USER_POOL_ID = process.env.USER_POOL_ID;
@@ -32,6 +34,8 @@ exports.handler = async (event) => {
     switch (action) {
       case 'register': return await handleRegister(body);
       case 'login': return await handleLogin(body);
+      case 'request-otp': return await handleRequestOtp(body);
+      case 'verify-otp': return await handleVerifyOtp(body);
       case 'refresh': return await handleRefresh(body);
       case 'forgot-password': return await handleForgotPassword(body);
       case 'confirm-register': return await handleConfirmRegister(body);
@@ -232,6 +236,171 @@ async function handleLogin({ email, password }) {
     // Re-throw all other errors
     throw err;
   }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EMAIL OTP LOGIN — alongside password login, not a replacement.
+// Cognito has no native "email + OTP, no password" first factor enabled on
+// this pool, and adding one means either a custom-auth Lambda challenge
+// (three new Lambda triggers wired into the User Pool) or this simpler,
+// equally secure pattern: verify the code ourselves against DynamoDB, then
+// mint real Cognito tokens the exact same way handleAdminCreateUser already
+// does for admin-created accounts — AdminSetUserPassword with a random
+// internal password only this Lambda ever sees, immediately followed by a
+// normal InitiateAuthCommand with that password. Zero new Cognito/CDK
+// infrastructure: every API call here (AdminCreateUser, AdminSetUserPassword,
+// USER_PASSWORD_AUTH) is already enabled and already used elsewhere in this
+// file.
+// ═══════════════════════════════════════════════════════════════
+
+const OTP_TTL_MINUTES = 5;
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_REQUEST_COOLDOWN_SECONDS = 60;
+
+function hashOtpCode(code) {
+  return crypto.createHash('sha256').update(String(code)).digest('hex');
+}
+
+async function handleRequestOtp({ email }) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return respond(400, { error: 'Please enter a valid email address.' });
+  }
+  const normalizedEmail = email.trim().toLowerCase();
+
+  // Same response either way an account already exists or not — account
+  // creation happens transparently at verify time, not here, so this
+  // can't be used to enumerate registered emails.
+  const existing = await getItem(MAIN_TABLE, { PK: `OTP#${normalizedEmail}`, SK: 'META' });
+  if (existing?.lastRequestedAt) {
+    const secondsSince = (Date.now() - new Date(existing.lastRequestedAt).getTime()) / 1000;
+    if (secondsSince < OTP_REQUEST_COOLDOWN_SECONDS) {
+      return respond(429, { error: `Please wait ${Math.ceil(OTP_REQUEST_COOLDOWN_SECONDS - secondsSince)}s before requesting another code.` });
+    }
+  }
+
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const now = Date.now();
+
+  await putItem(MAIN_TABLE, {
+    PK: `OTP#${normalizedEmail}`, SK: 'META', entityType: 'OTP',
+    email: normalizedEmail,
+    codeHash: hashOtpCode(code),
+    expiresAt: new Date(now + OTP_TTL_MINUTES * 60 * 1000).toISOString(),
+    attempts: 0,
+    lastRequestedAt: new Date(now).toISOString(),
+    // DynamoDB TTL auto-cleanup — a bit past expiresAt so the expiry check
+    // above always gets to run and return the friendly error first.
+    ttl: Math.floor(now / 1000) + 15 * 60,
+  });
+
+  // Not fire-and-forget — a failed send here means the customer is about
+  // to wait for a code that will never arrive, so they need to know now.
+  await sendOtpEmail(normalizedEmail, code);
+
+  return respond(200, { message: 'Verification code sent.' });
+}
+
+async function handleVerifyOtp({ email, code }) {
+  if (!email || !code) return respond(400, { error: 'Email and code are required.' });
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const record = await getItem(MAIN_TABLE, { PK: `OTP#${normalizedEmail}`, SK: 'META' });
+  if (!record) return respond(400, { error: 'No verification code found for this email. Please request a new one.' });
+
+  if (new Date(record.expiresAt).getTime() < Date.now()) {
+    await deleteItem(MAIN_TABLE, { PK: `OTP#${normalizedEmail}`, SK: 'META' });
+    return respond(400, { error: 'This code has expired. Please request a new one.' });
+  }
+
+  if ((record.attempts || 0) >= OTP_MAX_ATTEMPTS) {
+    await deleteItem(MAIN_TABLE, { PK: `OTP#${normalizedEmail}`, SK: 'META' });
+    return respond(429, { error: 'Too many incorrect attempts. Please request a new code.' });
+  }
+
+  if (hashOtpCode(code) !== record.codeHash) {
+    await updateItem(MAIN_TABLE, { PK: `OTP#${normalizedEmail}`, SK: 'META' }, { attempts: (record.attempts || 0) + 1 });
+    return respond(400, { error: 'Incorrect code. Please try again.' });
+  }
+
+  // Correct — consume it immediately so it can never be replayed.
+  await deleteItem(MAIN_TABLE, { PK: `OTP#${normalizedEmail}`, SK: 'META' });
+
+  let isNewUser = false;
+  try {
+    await cognito.send(new AdminGetUserCommand({ UserPoolId: USER_POOL_ID, Username: normalizedEmail }));
+  } catch (err) {
+    if (err.name !== 'UserNotFoundException') throw err;
+    isNewUser = true;
+  }
+
+  // Random, internal-only — never returned to the client, never reused
+  // across logins (rotated fresh every single OTP verification).
+  const internalPassword = `Wp${crypto.randomBytes(16).toString('hex')}!A1`;
+
+  if (isNewUser) {
+    await cognito.send(new AdminCreateUserCommand({
+      UserPoolId: USER_POOL_ID,
+      Username: normalizedEmail,
+      UserAttributes: [
+        { Name: 'email', Value: normalizedEmail },
+        { Name: 'email_verified', Value: 'true' },
+      ],
+      MessageAction: 'SUPPRESS',
+      TemporaryPassword: internalPassword,
+    }));
+  }
+
+  await cognito.send(new AdminSetUserPasswordCommand({
+    UserPoolId: USER_POOL_ID,
+    Username: normalizedEmail,
+    Password: internalPassword,
+    Permanent: true,
+  }));
+
+  const authResult = await cognito.send(new InitiateAuthCommand({
+    AuthFlow: 'USER_PASSWORD_AUTH',
+    ClientId: CLIENT_ID,
+    AuthParameters: { USERNAME: normalizedEmail, PASSWORD: internalPassword },
+  }));
+
+  const userResult = await cognito.send(new GetUserCommand({
+    AccessToken: authResult.AuthenticationResult.AccessToken,
+  }));
+  const userId = userResult.Username;
+
+  let profile = await getItem(MAIN_TABLE, { PK: `USER#${userId}`, SK: 'PROFILE' });
+  if (!profile) {
+    const name = normalizedEmail.split('@')[0];
+    profile = {
+      PK: `USER#${userId}`, SK: 'PROFILE', entityType: 'USER',
+      GSI1PK: 'TYPE#USER', GSI1SK: `USER#${userId}`,
+      userId, email: normalizedEmail, name, phone: null, role: 'user',
+      createdAt: new Date().toISOString(),
+    };
+    await putItem(MAIN_TABLE, profile);
+  } else {
+    try {
+      await updateItem(MAIN_TABLE, { PK: `USER#${userId}`, SK: 'PROFILE' }, { lastLoginAt: new Date().toISOString() });
+    } catch (writeErr) {
+      console.warn('Could not record lastLoginAt:', writeErr.message);
+    }
+  }
+
+  return respond(200, {
+    message: 'Login successful',
+    tokens: {
+      accessToken: authResult.AuthenticationResult.AccessToken,
+      idToken: authResult.AuthenticationResult.IdToken,
+      refreshToken: authResult.AuthenticationResult.RefreshToken,
+      expiresIn: authResult.AuthenticationResult.ExpiresIn,
+    },
+    user: {
+      userId: profile.userId,
+      email: profile.email,
+      name: profile.name,
+      role: profile.role,
+    },
+  });
 }
 
 async function handleChangePassword(event, { currentPassword, newPassword }) {
