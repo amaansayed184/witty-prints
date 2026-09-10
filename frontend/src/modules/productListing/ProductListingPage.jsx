@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 
 import ShopByProduct from './components/ShopByProduct';
+import FamilyCollectionGallery from './components/FamilyCollectionGallery';
 import UrgencyBanner from './components/UrgencyBanner';
 import BestSellersSection from './components/BestSellersSection';
 import FestiveBundleOffers from './components/FestiveBundleOffers';
@@ -225,7 +226,19 @@ export default function ProductListingPage() {
   const goToNextPage = () => setPageIndex((i) => i + 1);
   const goToPreviousPage = () => setPageIndex((i) => Math.max(0, i - 1));
 
+  // The "Family Collection" theme has no products of its own - visiting it
+  // shows a curated gallery of family-relation tiles instead (see
+  // FamilyCollectionGallery), each drilling into its own subcategory route.
+  // Skip the normal fetch entirely for that top-level view.
+  const isFamilyCollectionRoot = categorySlug === 'family-collection' && !subcategorySlug;
+
   useEffect(() => {
+    if (isFamilyCollectionRoot) {
+      setLoading(false);
+      setProductsList([]);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -375,6 +388,10 @@ export default function ProductListingPage() {
         </button>
       </div>
     );
+  }
+
+  if (isFamilyCollectionRoot) {
+    return <FamilyCollectionGallery />;
   }
 
   if (!loading && !error && productsList.length === 0) {
