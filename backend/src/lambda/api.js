@@ -606,11 +606,16 @@ async function handleListCategories() {
 
 async function handleListThemes() {
   const items = await queryGSI1('TYPE#THEME', 'THEME#');
+  // Themes with real products shown first on the storefront ("Shop By
+  // Theme") - productCount is maintained by handleCreateProduct below, not
+  // recomputed here, so this stays a cheap in-memory sort rather than a
+  // full products-table scan on every homepage load.
+  const sorted = [...items].sort((a, b) => (b.productCount || 0) - (a.productCount || 0));
   return respond(200, {
-    themes: items.map(t => ({
+    themes: sorted.map(t => ({
       id: t.PK?.replace('THEME#', ''), slug: t.slug, name: t.name,
       description: t.description, bannerImage: t.bannerImage,
-      startDate: t.startDate, endDate: t.endDate,
+      startDate: t.startDate, endDate: t.endDate, productCount: t.productCount || 0,
     })),
   });
 }
@@ -1743,6 +1748,14 @@ async function handleCreateProduct(body) {
       GSI1PK: `FESTIVAL#${body.festival}`, GSI1SK: `PRODUCT#${productId}`,
       productId, festivalSlug: festSlug, createdAt: new Date().toISOString(),
     });
+
+    // Keeps "Shop By Theme" sorted with populated themes first (see
+    // handleListThemes) - only bump it if a matching THEME record exists,
+    // so a typo'd/unmanaged festival slug doesn't create a stray THEME item.
+    const theme = await getItem(MAIN_TABLE, { PK: `THEME#${festSlug}`, SK: 'META' });
+    if (theme) {
+      await incrementItem(MAIN_TABLE, { PK: `THEME#${festSlug}`, SK: 'META' }, { productCount: 1 });
+    }
   }
 
   return respond(201, { product: { productId, slug } });
