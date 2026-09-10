@@ -1,5 +1,5 @@
-import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout/MainLayout';
 import AdminLayout from './layouts/AdminLayout/AdminLayout';
 import AuthLayout from './layouts/AuthLayout/AuthLayout';
@@ -122,9 +122,21 @@ function UserDashboardPlaceholder() {
   );
 }
 
+// React Router doesn't reset scroll position on navigation the way a
+// classic multi-page site does - without this, a new page opens at
+// whatever scroll offset the previous page was left at.
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Core layouts under public wrapper */}
