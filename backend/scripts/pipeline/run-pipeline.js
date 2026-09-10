@@ -109,11 +109,11 @@ async function main() {
     const resultsForThisGroup = uploadResults.slice(cursor, cursor + jobs.length);
     cursor += jobs.length;
 
-    const { manifest, byProductColor, sizeChartByProduct } = buildManifest(jobs, resultsForThisGroup);
+    const { manifest, byProductColor, sizeChartByGroup } = buildManifest(jobs, resultsForThisGroup);
     manifestAll.push(...manifest);
 
     // ── Stage 7: Master Catalog Builder ──
-    const { products, warnings } = buildMasterCatalog(scanResult, byProductColor, sizeChartByProduct);
+    const { products, warnings } = buildMasterCatalog(scanResult, byProductColor, sizeChartByGroup);
     masterCatalogAll.push(...products);
     catalogWarnings.push(...warnings);
   }

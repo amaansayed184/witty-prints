@@ -51,15 +51,20 @@ function resolvePrice(row, parentRow, override) {
 /**
  * @param {object} scanResult - one entry from contentScanner.scanAll()
  * @param {Map} byProductColor - from manifestBuilder.buildManifest()
- * @param {Map} sizeChartByProduct - from manifestBuilder.buildManifest()
+ * @param {Map} sizeChartByGroup - from manifestBuilder.buildManifest(), keyed
+ *   by `${festivalFolder}::${categoryFolder}` - one shared size-chart URL
+ *   per group, not one per product (every product in a group ships the
+ *   same size chart image).
  * @returns {{ products: object[], warnings: string[] }}
  */
-function buildMasterCatalog(scanResult, byProductColor, sizeChartByProduct) {
+function buildMasterCatalog(scanResult, byProductColor, sizeChartByGroup) {
   const { festivalFolder, categoryFolder, designs } = scanResult;
+  const sizeChartUrl = sizeChartByGroup.get(`${festivalFolder}::${categoryFolder}`) || null;
   const fest = festivalMeta(festivalFolder);
   const cat = categoryMeta(categoryFolder);
   const warnings = [];
   const products = [];
+  if (!sizeChartUrl) warnings.push(`${festivalFolder}/${categoryFolder}: no size-chart image available for this group.`);
   const priceOverride = PRICE_OVERRIDES[festivalFolder]?.[categoryFolder] || null;
   if (priceOverride) {
     warnings.push(
@@ -70,8 +75,6 @@ function buildMasterCatalog(scanResult, byProductColor, sizeChartByProduct) {
 
   for (const design of designs) {
     const productSku = buildProductSku(festivalFolder, categoryFolder, design.parentId);
-    const sizeChartUrl = sizeChartByProduct.get(productSku) || null;
-    if (!sizeChartUrl) warnings.push(`${productSku}: no size-chart image available.`);
 
     // Build variants from whichever colors actually made it through upload
     // (manifestBuilder already dropped anything the category disallows).

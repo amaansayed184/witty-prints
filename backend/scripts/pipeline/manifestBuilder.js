@@ -17,7 +17,7 @@
  */
 
 const path = require('path');
-const { buildProductSku, buildVariantSku, colorSlug, isColorAllowed, resolveImageOrder } = require('./skuGenerator');
+const { buildProductSku, buildVariantSku, colorSlug, isColorAllowed, resolveImageOrder, festivalMeta, categoryMeta } = require('./skuGenerator');
 
 /**
  * Builds the flat list of {localPath, s3Key, ...tags} upload jobs for one
@@ -30,6 +30,15 @@ function buildUploadJobs(scanResult) {
   const imageOrder = resolveImageOrder(festivalFolder, categoryFolder);
   const jobs = [];
   const warnings = [];
+  // Every design in a (festival, category) group ships the exact same size
+  // chart (confirmed by checksum across all 28 designs in every group
+  // checked) - upload it once per group instead of once per product, so 28
+  // products don't each get their own byte-identical S3 object. First
+  // design's file wins; if a later design's differs in size, that's flagged
+  // rather than silently ignored, since the identical-file assumption is
+  // what makes sharing one URL safe.
+  let groupSizeChartQueued = false;
+  let groupSizeChartSize = null;
 
   for (const design of designs) {
     const productSku = buildProductSku(festivalFolder, categoryFolder, design.parentId);
@@ -61,14 +70,30 @@ function buildUploadJobs(scanResult) {
     }
 
     if (design.sizeChart) {
-      const ext = path.extname(design.sizeChart);
-      const s3Key = `products/${productSku}/size-chart${ext}`;
-      jobs.push({
-        localPath: design.sizeChart, s3Key,
-        festivalFolder, categoryFolder, parentId: design.parentId,
-        productSku, variantSku: null, color: null, colorSlug: null,
-        imageType: 'size-chart',
-      });
+      const fs = require('fs');
+      const thisSize = fs.statSync(design.sizeChart).size;
+      if (groupSizeChartQueued) {
+        if (thisSize !== groupSizeChartSize) {
+          warnings.push(
+            `${festivalFolder}/${categoryFolder}/${design.designCode}: size-chart file differs from the ` +
+            `group's first design (${thisSize} bytes vs ${groupSizeChartSize}) — still sharing the first ` +
+            `design's upload, this one is NOT used. Verify manually if these should actually differ.`
+          );
+        }
+      } else {
+        const ext = path.extname(design.sizeChart);
+        const fest = festivalMeta(festivalFolder);
+        const cat = categoryMeta(categoryFolder);
+        const s3Key = `products/size-charts/${fest.skuPrefix}-${cat.skuPrefix}${ext}`;
+        jobs.push({
+          localPath: design.sizeChart, s3Key,
+          festivalFolder, categoryFolder, parentId: design.parentId,
+          productSku: null, variantSku: null, color: null, colorSlug: null,
+          imageType: 'size-chart',
+        });
+        groupSizeChartQueued = true;
+        groupSizeChartSize = thisSize;
+      }
     }
   }
 
@@ -83,7 +108,7 @@ function buildUploadJobs(scanResult) {
 function buildManifest(jobs, uploadResults) {
   const manifest = [];
   const byProductColor = new Map(); // `${productSku}::${color}` -> [url, ...] (ordered)
-  const sizeChartByProduct = new Map(); // productSku -> url
+  const sizeChartByGroup = new Map(); // `${festivalFolder}::${categoryFolder}` -> url (shared across every product in the group)
 
   jobs.forEach((job, i) => {
     const result = uploadResults[i];
@@ -98,7 +123,7 @@ function buildManifest(jobs, uploadResults) {
     if (!result.success) return;
 
     if (job.imageType === 'size-chart') {
-      sizeChartByProduct.set(job.productSku, result.url);
+      sizeChartByGroup.set(`${job.festivalFolder}::${job.categoryFolder}`, result.url);
     } else {
       const key = `${job.productSku}::${job.color}`;
       if (!byProductColor.has(key)) byProductColor.set(key, []);
@@ -106,7 +131,7 @@ function buildManifest(jobs, uploadResults) {
     }
   });
 
-  return { manifest, byProductColor, sizeChartByProduct };
+  return { manifest, byProductColor, sizeChartByGroup };
 }
 
 module.exports = { buildUploadJobs, buildManifest };
