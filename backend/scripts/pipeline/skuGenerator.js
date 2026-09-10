@@ -49,6 +49,13 @@ const FESTIVALS = {
   // "main" file, that slot is empty, so orderColorImages falls through to
   // angle-1 (S1) first, then angle-2/3, then S4 via the "rest" catch-all.
   'ganesh chaturthi': { skuPrefix: 'GANESHCHATURTHI', slug: 'ganesh-chaturthi', name: 'Ganesh Chaturthi', imageOrder: 'main-first' },
+  // Raksha Bandhan & Milad-un-Nabi: same photography convention as Ganesh
+  // Chaturthi (verified directly against the folders) - every design shot
+  // as 4 explicit S1-S4 angles per color, no separate unlabeled "main"
+  // image. 'main-first' with no bare "main" file falls through to S1 as
+  // the thumbnail, same as Ganesh Chaturthi above.
+  'raksha bandhan': { skuPrefix: 'RAKSHABANDHAN', slug: 'raksha-bandhan', name: 'Raksha Bandhan', imageOrder: 'main-first' },
+  'milad un nabi': { skuPrefix: 'MILADUNNABI', slug: 'milad-un-nabi', name: 'Milad-un-Nabi', imageOrder: 'main-first' },
 };
 
 // Category folder -> { skuPrefix, slug (matches the existing admin-panel /

@@ -58,6 +58,18 @@ const FESTIVAL_META = {
     productLabel: 'Ganesh Chaturthi Outfits',
     stockCount: 20,
   },
+  'raksha-bandhan': {
+    heading: 'Raksha Bandhan Baby Outfits Shop By Product',
+    bannerImage: '/shop by product/raksha bandhan.png',
+    productLabel: 'Raksha Bandhan Outfits',
+    stockCount: 28,
+  },
+  'milad-un-nabi': {
+    heading: 'Milad-un-Nabi Baby Outfits Shop By Product',
+    bannerImage: '/shop by product/Milad-un-nabi.png',
+    productLabel: 'Milad-un-Nabi Outfits',
+    stockCount: 28,
+  },
 };
 
 // Occasion slug → thumbnail subfolder name under
@@ -71,6 +83,8 @@ const OCCASION_THUMB_FOLDERS = {
   relationship: 'relationship',
   navratri: 'navratri',
   'ganesh-chaturthi': 'ganesh chaturthi',
+  'raksha-bandhan': 'raksha bandhan',
+  'milad-un-nabi': 'milad un nabi',
 };
 
 const PRODUCT_TYPES = [
@@ -119,6 +133,8 @@ const FESTIVAL_DISPLAY_NAMES = {
   'mothers-day': "Mother's Day",
   navratri: 'Navratri',
   'ganesh-chaturthi': 'Ganesh Chaturthi',
+  'raksha-bandhan': 'Raksha Bandhan',
+  'milad-un-nabi': 'Milad-un-Nabi',
 };
 
 function festivalDisplayName(slug) {
@@ -213,7 +229,7 @@ export default function ProductListingPage() {
   const FESTIVAL_SLUGS = new Set([
     'relationship', 'diwali', 'ganesh-chaturthi', 'eid-al-fitr', 'mothers-day', 
     'navratri', 'birthday', 'raksha-bandhan', 'christmas', 'ramadan', 'eid', 
-    'janmashtami', 'independence-day', 'new-year', 'fathers-day', 'bakrid'
+    'janmashtami', 'independence-day', 'new-year', 'fathers-day', 'bakrid', 'milad-un-nabi'
   ]);
 
   // Reset pagination when URL slugs change

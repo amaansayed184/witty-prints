@@ -14,6 +14,8 @@ const FESTIVALS = [
   { value: 'relationship', label: 'Relationship' },
   { value: 'navratri', label: 'Navratri' },
   { value: 'ganesh-chaturthi', label: 'Ganesh Chaturthi' },
+  { value: 'raksha-bandhan', label: 'Raksha Bandhan' },
+  { value: 'milad-un-nabi', label: 'Milad-un-Nabi' },
 ];
 
 /**
