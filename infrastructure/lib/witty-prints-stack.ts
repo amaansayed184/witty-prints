@@ -517,7 +517,7 @@ export class WittyPrintsStack extends cdk.Stack {
       timeout?: cdk.Duration;
     }): lambda.Function => {
       return new lambda.Function(this, id, {
-        runtime: lambda.Runtime.NODEJS_20_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         code: lambda.Code.fromAsset(path.join(__dirname, '../../backend/src/lambda'), {
           exclude: ['*.ts', 'node_modules'],
         }),
