@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 
 import ShopByProduct from './components/ShopByProduct';
-import FamilyCollectionGallery from './components/FamilyCollectionGallery';
+import ThemeSubGallery, { SUB_GALLERIES } from './components/ThemeSubGallery';
 import UrgencyBanner from './components/UrgencyBanner';
 import BestSellersSection from './components/BestSellersSection';
 import FestiveBundleOffers from './components/FestiveBundleOffers';
@@ -226,14 +226,14 @@ export default function ProductListingPage() {
   const goToNextPage = () => setPageIndex((i) => i + 1);
   const goToPreviousPage = () => setPageIndex((i) => Math.max(0, i - 1));
 
-  // The "Family Collection" theme has no products of its own - visiting it
-  // shows a curated gallery of family-relation tiles instead (see
-  // FamilyCollectionGallery), each drilling into its own subcategory route.
-  // Skip the normal fetch entirely for that top-level view.
-  const isFamilyCollectionRoot = categorySlug === 'family-collection' && !subcategorySlug;
+  // Themes with a curated sub-gallery (see SUB_GALLERIES in ThemeSubGallery)
+  // have no products of their own - visiting the theme shows a grid of
+  // tiles instead, each drilling into its own subcategory route. Skip the
+  // normal fetch entirely for that top-level view.
+  const isSubGalleryRoot = !!SUB_GALLERIES[categorySlug] && !subcategorySlug;
 
   useEffect(() => {
-    if (isFamilyCollectionRoot) {
+    if (isSubGalleryRoot) {
       setLoading(false);
       setProductsList([]);
       return;
@@ -390,8 +390,8 @@ export default function ProductListingPage() {
     );
   }
 
-  if (isFamilyCollectionRoot) {
-    return <FamilyCollectionGallery />;
+  if (isSubGalleryRoot) {
+    return <ThemeSubGallery themeSlug={categorySlug} />;
   }
 
   if (!loading && !error && productsList.length === 0) {
