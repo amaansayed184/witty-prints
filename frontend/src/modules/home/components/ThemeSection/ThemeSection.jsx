@@ -38,7 +38,7 @@ export default function ThemeSection() {
               "
             >
               {/* Theme Icon / Circular Thumbnail */}
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-zinc-50 border border-zinc-100">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-zinc-50 border border-zinc-100">
                 {theme.image ? (
                   <img
                     src={theme.image}
@@ -47,7 +47,7 @@ export default function ThemeSection() {
                     loading="lazy"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-full bg-zinc-100"></div>
+                  <div className="w-[4.5rem] h-[4.5rem] rounded-full bg-zinc-100"></div>
                 )}
               </div>
 
