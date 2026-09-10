@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 
 import ShopByProduct from './components/ShopByProduct';
 import UrgencyBanner from './components/UrgencyBanner';
@@ -373,6 +373,32 @@ export default function ProductListingPage() {
         >
           Retry
         </button>
+      </div>
+    );
+  }
+
+  if (!loading && !error && productsList.length === 0) {
+    return (
+      <div className="min-h-[60vh] w-full flex flex-col items-center justify-center bg-white py-16 px-4 text-center font-sans">
+        <div className="w-20 h-20 rounded-full bg-zinc-50 border border-zinc-100 flex items-center justify-center mb-6">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+        </div>
+        <h2 className="text-xl sm:text-2xl font-bold text-zinc-800 mb-2">
+          No products in {festivalDisplayName(currentSlug)} yet
+        </h2>
+        <p className="text-zinc-500 text-sm mb-8 max-w-md">
+          0 products available in this collection right now. We're working on adding some — check back soon.
+        </p>
+        <Link
+          to="/"
+          className="px-6 py-3 bg-[#5b3d8e] text-white rounded-xl text-sm font-semibold hover:bg-[#4a3075] transition-colors"
+        >
+          Back to Home
+        </Link>
       </div>
     );
   }
