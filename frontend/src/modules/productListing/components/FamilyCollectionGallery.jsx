@@ -35,15 +35,20 @@ export default function FamilyCollectionGallery() {
             <Link
               key={member.slug}
               to={`/categories/family-collection/${member.slug}`}
-              className="group flex flex-col items-center gap-2 p-3 rounded-2xl border border-zinc-200/80 hover:shadow-md hover:border-zinc-300 transition-all duration-300"
+              className="group bg-white border border-zinc-200/60 rounded-[16px] shadow-sm hover:shadow-md transition-all duration-300 flex flex-col overflow-hidden"
             >
-              <div className="w-full aspect-square rounded-xl overflow-hidden bg-black">
+              <div className="w-full aspect-square relative overflow-hidden bg-white flex items-center justify-center">
                 <img
                   src={`/logos/family-collection-members/${member.file}`}
                   alt={member.name}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"
                 />
+              </div>
+              <div className="py-2.5 px-2 text-center">
+                <span className="font-sans font-semibold text-sm text-zinc-800 group-hover:text-brand-600 transition-colors">
+                  {member.name}
+                </span>
               </div>
             </Link>
           ))}
