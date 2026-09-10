@@ -7,19 +7,19 @@ import { Link } from 'react-router-dom';
 // /categories/family-collection/<slug>. Matches the same hardcoded-slide
 // pattern already used for FESTIVAL_META/OCCASION_THUMB_FOLDERS above.
 const FAMILY_MEMBERS = [
-  { slug: 'mom-son', name: 'Mom & Son', file: 'mom-son-v2.png' },
-  { slug: 'mom-daughter', name: 'Mom & Daughter', file: 'mom-daughter-v2.png' },
-  { slug: 'dad-son', name: 'Dad & Son', file: 'dad-son-v2.png' },
-  { slug: 'dad-daughter', name: 'Dad & Daughter', file: 'dad-daughter-v2.png' },
-  { slug: 'brother', name: 'Brother', file: 'brother-v2.png' },
-  { slug: 'sister', name: 'Sister', file: 'sister-v2.png' },
-  { slug: 'dada-dadi', name: 'Dada-Dadi', file: 'dada-dadi-v2.png' },
-  { slug: 'nana-nani', name: 'Nana-Nani', file: 'nana-nani-v2.png' },
-  { slug: 'mamu', name: 'Mamu', file: 'mamu-v2.png' },
-  { slug: 'maasi', name: 'Maasi', file: 'maasi-v2.png' },
-  { slug: 'chaachu', name: 'Chaachu', file: 'chaachu-v2.png' },
-  { slug: 'phuppu', name: 'Phuppu', file: 'phuppu-v2.png' },
-  { slug: 'aunty', name: 'Aunty', file: 'aunty-v2.png' },
+  { slug: 'mom-son', name: 'Mom & Son', file: 'mom-son.png' },
+  { slug: 'mom-daughter', name: 'Mom & Daughter', file: 'mom-daughter.png' },
+  { slug: 'dad-son', name: 'Dad & Son', file: 'dad-son.png' },
+  { slug: 'dad-daughter', name: 'Dad & Daughter', file: 'dad-daughter.png' },
+  { slug: 'brother', name: 'Brother', file: 'brother.png' },
+  { slug: 'sister', name: 'Sister', file: 'sister.png' },
+  { slug: 'dada-dadi', name: 'Dada-Dadi', file: 'dada-dadi.png' },
+  { slug: 'nana-nani', name: 'Nana-Nani', file: 'nana-nani.png' },
+  { slug: 'mamu', name: 'Mamu', file: 'mamu.png' },
+  { slug: 'maasi', name: 'Maasi', file: 'maasi.png' },
+  { slug: 'chaachu', name: 'Chaachu', file: 'chaachu.png' },
+  { slug: 'phuppu', name: 'Phuppu', file: 'phuppu.png' },
+  { slug: 'aunty', name: 'Aunty', file: 'aunty.png' },
 ];
 
 export default function FamilyCollectionGallery() {
