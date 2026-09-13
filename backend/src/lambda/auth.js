@@ -295,7 +295,17 @@ async function handleRequestOtp({ email }) {
 
   // Not fire-and-forget — a failed send here means the customer is about
   // to wait for a code that will never arrive, so they need to know now.
-  await sendOtpEmail(normalizedEmail, code);
+  // Caught and rethrown with a clean message: the raw SES/SDK error (e.g.
+  // an AccessDeniedException while sandboxed) includes the AWS account ID
+  // and internal IAM role ARN, which the top-level handler in this file
+  // otherwise forwards verbatim as the response body — fine for a genuine
+  // validation message, not fine for leaking infra details to the client.
+  try {
+    await sendOtpEmail(normalizedEmail, code);
+  } catch (err) {
+    console.error('OTP email send failed:', err);
+    throw new Error("Couldn't send the verification code. Please try again in a moment.");
+  }
 
   return respond(200, { message: 'Verification code sent.' });
 }
@@ -325,48 +335,59 @@ async function handleVerifyOtp({ email, code }) {
   // Correct — consume it immediately so it can never be replayed.
   await deleteItem(MAIN_TABLE, { PK: `OTP#${normalizedEmail}`, SK: 'META' });
 
-  let isNewUser = false;
+  // The whole Cognito provisioning/token-mint sequence is wrapped in one
+  // try/catch, same reasoning as sendOtpEmail's above: an uncaught
+  // AWS SDK error here (e.g. an unexpected AccessDenied/throttling
+  // exception) would otherwise reach the client verbatim via this file's
+  // top-level handler, leaking the AWS account ID and IAM role ARN.
+  let authResult, userId;
   try {
-    await cognito.send(new AdminGetUserCommand({ UserPoolId: USER_POOL_ID, Username: normalizedEmail }));
-  } catch (err) {
-    if (err.name !== 'UserNotFoundException') throw err;
-    isNewUser = true;
-  }
+    let isNewUser = false;
+    try {
+      await cognito.send(new AdminGetUserCommand({ UserPoolId: USER_POOL_ID, Username: normalizedEmail }));
+    } catch (err) {
+      if (err.name !== 'UserNotFoundException') throw err;
+      isNewUser = true;
+    }
 
-  // Random, internal-only — never returned to the client, never reused
-  // across logins (rotated fresh every single OTP verification).
-  const internalPassword = `Wp${crypto.randomBytes(16).toString('hex')}!A1`;
+    // Random, internal-only — never returned to the client, never reused
+    // across logins (rotated fresh every single OTP verification).
+    const internalPassword = `Wp${crypto.randomBytes(16).toString('hex')}!A1`;
 
-  if (isNewUser) {
-    await cognito.send(new AdminCreateUserCommand({
+    if (isNewUser) {
+      await cognito.send(new AdminCreateUserCommand({
+        UserPoolId: USER_POOL_ID,
+        Username: normalizedEmail,
+        UserAttributes: [
+          { Name: 'email', Value: normalizedEmail },
+          { Name: 'email_verified', Value: 'true' },
+        ],
+        MessageAction: 'SUPPRESS',
+        TemporaryPassword: internalPassword,
+      }));
+    }
+
+    await cognito.send(new AdminSetUserPasswordCommand({
       UserPoolId: USER_POOL_ID,
       Username: normalizedEmail,
-      UserAttributes: [
-        { Name: 'email', Value: normalizedEmail },
-        { Name: 'email_verified', Value: 'true' },
-      ],
-      MessageAction: 'SUPPRESS',
-      TemporaryPassword: internalPassword,
+      Password: internalPassword,
+      Permanent: true,
     }));
+
+    authResult = await cognito.send(new InitiateAuthCommand({
+      AuthFlow: 'USER_PASSWORD_AUTH',
+      ClientId: CLIENT_ID,
+      AuthParameters: { USERNAME: normalizedEmail, PASSWORD: internalPassword },
+    }));
+
+    const userResult = await cognito.send(new GetUserCommand({
+      AccessToken: authResult.AuthenticationResult.AccessToken,
+    }));
+    userId = userResult.Username;
+  } catch (err) {
+    console.error('OTP verify - Cognito provisioning failed:', err);
+    throw new Error('Something went wrong signing you in. Please try again.');
   }
-
-  await cognito.send(new AdminSetUserPasswordCommand({
-    UserPoolId: USER_POOL_ID,
-    Username: normalizedEmail,
-    Password: internalPassword,
-    Permanent: true,
-  }));
-
-  const authResult = await cognito.send(new InitiateAuthCommand({
-    AuthFlow: 'USER_PASSWORD_AUTH',
-    ClientId: CLIENT_ID,
-    AuthParameters: { USERNAME: normalizedEmail, PASSWORD: internalPassword },
-  }));
-
-  const userResult = await cognito.send(new GetUserCommand({
-    AccessToken: authResult.AuthenticationResult.AccessToken,
-  }));
-  const userId = userResult.Username;
 
   let profile = await getItem(MAIN_TABLE, { PK: `USER#${userId}`, SK: 'PROFILE' });
   if (!profile) {
