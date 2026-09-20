@@ -2,6 +2,12 @@ const { SESv2Client, SendEmailCommand } = require('@aws-sdk/client-sesv2');
 
 const ses = new SESv2Client({ region: process.env.AWS_REGION });
 const FROM_ADDRESS = process.env.ORDER_EMAIL_FROM;
+// Routes every send through the SES configuration set that publishes
+// bounce/complaint events (see the SES monitoring block in the CDK stack).
+// Spread into each SendEmailCommand so an unset env var just omits it.
+const CONFIG_SET = process.env.SES_CONFIGURATION_SET
+  ? { ConfigurationSetName: process.env.SES_CONFIGURATION_SET }
+  : {};
 
 function formatAddress(addr) {
   if (!addr) return '';
@@ -54,6 +60,7 @@ async function sendOrderConfirmationEmail(order) {
 
   try {
     await ses.send(new SendEmailCommand({
+      ...CONFIG_SET,
       FromEmailAddress: `Witty Prints <${FROM_ADDRESS}>`,
       Destination: { ToAddresses: [order.customerEmail] },
       Content: {
@@ -77,6 +84,7 @@ async function sendOtpEmail(email, code) {
   if (!FROM_ADDRESS) throw new Error('Email sending is not configured.');
 
   await ses.send(new SendEmailCommand({
+    ...CONFIG_SET,
     FromEmailAddress: `Witty Prints <${FROM_ADDRESS}>`,
     Destination: { ToAddresses: [email] },
     Content: {

@@ -11,6 +11,10 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import * as acm from 'aws-cdk-lib/aws-certificatemanager';
+import * as ses from 'aws-cdk-lib/aws-ses';
+import * as sns from 'aws-cdk-lib/aws-sns';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import * as cloudwatchActions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { Construct } from 'constructs';
 import * as path from 'path';
 
@@ -478,6 +482,55 @@ export class WittyPrintsStack extends cdk.Stack {
     const RAZORPAY_KEY_ID_PARAM = '/wittyprints/razorpay/key-id';
     const RAZORPAY_KEY_SECRET_PARAM = '/wittyprints/razorpay/key-secret';
 
+    // ═══════════════════════════════════════════════════════════════
+    // SES bounce/complaint monitoring
+    // ═══════════════════════════════════════════════════════════════
+    // Every send (order confirmation + login OTP, see email.js) goes through
+    // this configuration set so bounces/complaints are actually measured
+    // instead of only being auto-suppressed silently. Reputation metrics
+    // (Reputation.BounceRate / ComplaintRate) are published for the set,
+    // bounce/complaint/reject events land in CloudWatch, and an alarm on
+    // each notifies the alerts topic. Subscribe an address to the topic
+    // after deploy (deliberately not hardcoded here):
+    //   aws sns subscribe --topic-arn <SesAlertsTopicArn> --protocol email --notification-endpoint <address>
+    const sesConfigSet = new ses.ConfigurationSet(this, 'TransactionalConfigSet', {
+      configurationSetName: 'wittyprints-transactional',
+      reputationMetrics: true,
+      sendingEnabled: true,
+      suppressionReasons: ses.SuppressionReasons.BOUNCES_AND_COMPLAINTS,
+    });
+
+    const SES_METRIC_DIMENSION = { name: 'source', defaultValue: 'transactional' };
+    sesConfigSet.addEventDestination('CloudWatchEvents', {
+      destination: ses.EventDestination.cloudWatchDimensions([
+        { name: SES_METRIC_DIMENSION.name, defaultValue: SES_METRIC_DIMENSION.defaultValue, source: ses.CloudWatchDimensionSource.MESSAGE_TAG },
+      ]),
+      events: [ses.EmailSendingEvent.BOUNCE, ses.EmailSendingEvent.COMPLAINT, ses.EmailSendingEvent.REJECT],
+    });
+
+    const sesAlertsTopic = new sns.Topic(this, 'SesAlertsTopic', {
+      topicName: 'wittyprints-ses-alerts',
+      displayName: 'Witty Prints SES bounce/complaint alerts',
+    });
+
+    for (const eventMetric of ['Bounce', 'Complaint', 'Reject']) {
+      new cloudwatch.Alarm(this, `Ses${eventMetric}Alarm`, {
+        alarmName: `wittyprints-ses-${eventMetric.toLowerCase()}`,
+        alarmDescription: `At least one SES ${eventMetric.toLowerCase()} event on the transactional configuration set in the last hour.`,
+        metric: new cloudwatch.Metric({
+          namespace: 'AWS/SES',
+          metricName: eventMetric,
+          dimensionsMap: { [SES_METRIC_DIMENSION.name]: SES_METRIC_DIMENSION.defaultValue },
+          statistic: 'Sum',
+          period: cdk.Duration.hours(1),
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(new cloudwatchActions.SnsAction(sesAlertsTopic));
+    }
+
     // Shared Lambda environment
     const lambdaEnvironment: Record<string, string> = {
       MAIN_TABLE: mainTable.tableName,
@@ -506,6 +559,7 @@ export class WittyPrintsStack extends cdk.Stack {
       // returns) if this is unset, so a fresh account without SES set up
       // yet doesn't break checkout.
       ORDER_EMAIL_FROM: 'orders@wittyprints.in',
+      SES_CONFIGURATION_SET: sesConfigSet.configurationSetName,
       NODE_ENV: 'production',
     };
 
@@ -579,6 +633,9 @@ export class WittyPrintsStack extends cdk.Stack {
       resources: [
         `arn:aws:ses:${this.region}:${this.account}:identity/wittyprints.in`,
         `arn:aws:ses:${this.region}:${this.account}:identity/orders@wittyprints.in`,
+        // Sending with a ConfigurationSetName is authorized against the
+        // configuration-set ARN too, not just the identity.
+        `arn:aws:ses:${this.region}:${this.account}:configuration-set/${sesConfigSet.configurationSetName}`,
       ],
     }));
 
@@ -673,6 +730,11 @@ export class WittyPrintsStack extends cdk.Stack {
     // ═══════════════════════════════════════════════════════════════
     // 8. OUTPUTS
     // ═══════════════════════════════════════════════════════════════
+
+    new cdk.CfnOutput(this, 'SesAlertsTopicArn', {
+      value: sesAlertsTopic.topicArn,
+      description: 'SNS topic for SES bounce/complaint/reject alarms - subscribe an email address to it',
+    });
 
     new cdk.CfnOutput(this, 'ApiUrl', {
       value: api.url,
