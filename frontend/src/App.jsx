@@ -1,5 +1,5 @@
-import React, { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout/MainLayout';
 import AdminLayout from './layouts/AdminLayout/AdminLayout';
 import AuthLayout from './layouts/AuthLayout/AuthLayout';
@@ -151,11 +151,104 @@ function usePrefetchPublicRoutes() {
   }, []);
 }
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
+// Scroll positions by history entry, so Back returns to the spot you left.
+const savedScroll = new Map();
+const RESTORE_TIMEOUT_MS = 3000;
+// Page height must hold still this long before a restore is considered done.
+const RESTORE_SETTLE_MS = 500;
+const jumpTo = (top) => window.scrollTo({ top, left: 0, behavior: 'instant' });
+
+/**
+ * Owns scroll position across navigation (the browser's own restoration is
+ * switched off - it runs before a lazy/data-driven page has its full height,
+ * so it clamps to the wrong place, and the app's smooth-scroll CSS turned
+ * every jump into a visible glide).
+ *  - opening a new page  -> instantly at the top
+ *  - Back / Forward      -> instantly back to where you were, waiting for
+ *                           the page to grow tall enough first
+ * Query-string-only changes (sort/filter) leave the scroll position alone.
+ */
+function ScrollManager() {
+  const { key, pathname } = useLocation();
+  const navType = useNavigationType();
+  const keyRef = useRef(key);
+  const lastPath = useRef(null);
+  // False while a page transition is being settled, so the scroll events the
+  // transition itself causes never overwrite a saved position.
+  const settled = useRef(true);
+
+  useEffect(() => { keyRef.current = key; }, [key]);
+
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => { window.history.scrollRestoration = previous; };
+  }, []);
+
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf || !settled.current) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (settled.current) savedScroll.set(keyRef.current, window.scrollY);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, []);
+
+  useEffect(() => {
+    const samePath = lastPath.current === pathname;
+    lastPath.current = pathname;
+    if (samePath && navType !== 'POP') return undefined;
+
+    settled.current = false;
+    const target = navType === 'POP' ? savedScroll.get(key) : undefined;
+    if (!target) {
+      jumpTo(0);
+      settled.current = true;
+      return undefined;
+    }
+
+    // While sections and images load in, the browser's scroll anchoring
+    // would drag the view along with whatever is on screen (on a half-loaded
+    // page that is the footer, so you end up at the bottom). Turn it off and
+    // pin the position until the page height stops changing.
+    const root = document.documentElement;
+    root.style.overflowAnchor = 'none';
+    let raf = 0;
+    const start = performance.now();
+    let lastHeight = -1;
+    let stableSince = start;
+    const finish = () => {
+      cancelAnimationFrame(raf);
+      root.style.overflowAnchor = '';
+      window.removeEventListener('touchstart', finish);
+      window.removeEventListener('wheel', finish);
+      window.removeEventListener('keydown', finish);
+      settled.current = true;
+    };
+    const step = () => {
+      const now = performance.now();
+      const height = root.scrollHeight;
+      const maxY = Math.max(height - window.innerHeight, 0);
+      const timedOut = now - start > RESTORE_TIMEOUT_MS;
+      if (maxY < target && !timedOut) { raf = requestAnimationFrame(step); return; }
+      if (height !== lastHeight) { lastHeight = height; stableSince = now; }
+      const desired = Math.min(target, maxY);
+      if (Math.abs(window.scrollY - desired) > 1) jumpTo(desired);
+      if (timedOut || now - stableSince > RESTORE_SETTLE_MS) { finish(); return; }
+      raf = requestAnimationFrame(step);
+    };
+    // The person taking over the scroll wins over the restore.
+    window.addEventListener('touchstart', finish, { passive: true });
+    window.addEventListener('wheel', finish, { passive: true });
+    window.addEventListener('keydown', finish);
+    step();
+    return finish;
+  }, [key, pathname, navType]);
+
   return null;
 }
 
@@ -163,7 +256,7 @@ export default function App() {
   usePrefetchPublicRoutes();
   return (
     <BrowserRouter>
-      <ScrollToTop />
+      <ScrollManager />
       <UpdateApplier />
       <NoInternetModal />
       <Suspense fallback={<PageLoader />}>

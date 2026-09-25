@@ -195,11 +195,6 @@ export default function ProductDetailsPage() {
     }
   };
 
-  // Scroll to top on slug/page change
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [productSlug]);
-
   if (loading) {
     return (
       <div className="min-h-[60vh] w-full flex items-center justify-center bg-white py-12 text-zinc-500 font-sans">
