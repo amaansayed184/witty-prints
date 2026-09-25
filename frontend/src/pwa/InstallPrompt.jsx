@@ -52,12 +52,20 @@ export default function InstallPrompt() {
     if (isStandalone() || recentlyDismissed()) return undefined;
     setHidden(false);
 
+    // The event usually fires before this component mounts; index.html's
+    // inline script has already caught it.
+    if (window.__wpInstallEvent) {
+      deferred.current = window.__wpInstallEvent;
+      setCanInstall(true);
+    }
+
     const onPrompt = (e) => {
       e.preventDefault();
+      window.__wpInstallEvent = e;
       deferred.current = e;
       setCanInstall(true);
     };
-    const onInstalled = () => { setHidden(true); setCanInstall(false); };
+    const onInstalled = () => { window.__wpInstallEvent = null; setHidden(true); setCanInstall(false); };
 
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -92,6 +100,7 @@ export default function InstallPrompt() {
     evt.prompt();
     const { outcome } = await evt.userChoice;
     deferred.current = null;
+    window.__wpInstallEvent = null;
     setCanInstall(false);
     if (outcome === 'dismissed') declineFor14Days(); else setHidden(true);
   };

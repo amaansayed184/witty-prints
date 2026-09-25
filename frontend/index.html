@@ -5,7 +5,17 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/png" href="/Wittyhubs-print-and-studio.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#653eab" />
+  <!-- Chrome fires beforeinstallprompt ~100ms after load, before React has
+         mounted. Catch it here so the install prompt (src/pwa/InstallPrompt.jsx)
+         can use it whenever it mounts. -->
+    <script>
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__wpInstallEvent = e;
+      });
+      window.addEventListener('appinstalled', function () { window.__wpInstallEvent = null; });
+    </script>
+    <meta name="theme-color" content="#653eab" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
