@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { X, Share, PlusSquare } from 'lucide-react';
+import { X, Share, PlusSquare, Download } from 'lucide-react';
 
 const DISMISS_KEY = 'wp_install_dismissed_at';
 const DISMISS_DAYS = 14;
-const PAGES_BEFORE_PROMPT = 2;
-// Never nag on pages where the person is mid-task.
+// On the homepage the full bar shows for this long, then tucks into the circle.
+const BAR_SHOW_MS = 5000;
+// Never show on pages where the person is mid-task.
 const HIDDEN_PATHS = [/^\/admin/, /^\/checkout/, /^\/order-success/, /^\/auth/];
 
 function isStandalone() {
@@ -27,30 +28,36 @@ function recentlyDismissed() {
 }
 
 /**
- * "Get the app" banner. Android/Chrome/Edge: our own banner triggers the real
- * one-tap install. iPhone/iPad: Apple doesn't allow that from a website, so
- * the banner shows the Share -> Add to Home Screen steps instead. Appears
- * only after a couple of page views, and stays away for 14 days once closed.
+ * "Get the app" prompt. On the homepage a full bar appears and, after 5
+ * seconds, tucks away into a round download button on the right (like the
+ * WhatsApp button); tapping the button brings the full bar back. On other
+ * pages only the round button is shown.
+ *
+ * Android/Chrome/Edge: our own bar triggers the real one-tap install.
+ * iPhone/iPad: Apple doesn't allow that from a website, so the bar shows the
+ * Share -> Add to Home Screen steps instead. Declining the browser's install
+ * dialog hides the prompt for 14 days.
  */
 export default function InstallPrompt() {
   const { pathname } = useLocation();
   const deferred = useRef(null);
   const [canInstall, setCanInstall] = useState(false);
-  const [pageViews, setPageViews] = useState(0);
-  const [dismissed, setDismissed] = useState(true);
+  const [hidden, setHidden] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [showIosSteps, setShowIosSteps] = useState(false);
   const ios = typeof window !== 'undefined' && isIos();
+  const isHome = pathname === '/';
 
   useEffect(() => {
     if (isStandalone() || recentlyDismissed()) return undefined;
-    setDismissed(false);
+    setHidden(false);
 
     const onPrompt = (e) => {
       e.preventDefault();
       deferred.current = e;
       setCanInstall(true);
     };
-    const onInstalled = () => { setDismissed(true); setCanInstall(false); };
+    const onInstalled = () => { setHidden(true); setCanInstall(false); };
 
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -60,12 +67,22 @@ export default function InstallPrompt() {
     };
   }, []);
 
-  useEffect(() => { setPageViews((n) => n + 1); }, [pathname]);
-
-  const dismiss = () => {
-    try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* private mode */ }
-    setDismissed(true);
+  // Every time the homepage opens: full bar for a few seconds, then the circle.
+  useEffect(() => {
     setShowIosSteps(false);
+    if (!isHome) { setExpanded(false); return undefined; }
+    setExpanded(true);
+    const t = setTimeout(() => setExpanded(false), BAR_SHOW_MS);
+    return () => clearTimeout(t);
+  }, [isHome, pathname]);
+
+  const openBar = () => setExpanded(true);
+  const closeBar = () => { setExpanded(false); setShowIosSteps(false); };
+
+  const declineFor14Days = () => {
+    try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* private mode */ }
+    setHidden(true);
+    setExpanded(false);
   };
 
   const install = async () => {
@@ -76,43 +93,70 @@ export default function InstallPrompt() {
     const { outcome } = await evt.userChoice;
     deferred.current = null;
     setCanInstall(false);
-    if (outcome === 'dismissed') dismiss(); else setDismissed(true);
+    if (outcome === 'dismissed') declineFor14Days(); else setHidden(true);
   };
 
   const eligible = ios || canInstall;
-  if (dismissed || !eligible || pageViews < PAGES_BEFORE_PROMPT) return null;
+  if (hidden || !eligible) return null;
   if (HIDDEN_PATHS.some((re) => re.test(pathname))) return null;
 
-  // Product pages have their own fixed bottom bar - sit above it.
-  const bottom = pathname.startsWith('/products/') ? 'bottom-28' : 'bottom-4';
+  // Sit above the homepage WhatsApp button (bottom-9, 64px) and above the
+  // product page's fixed bottom bar.
+  let bottom = 'bottom-4';
+  let right = 'right-4';
+  if (isHome) { bottom = 'bottom-[7.5rem]'; right = 'right-9'; }
+  else if (pathname.startsWith('/products/')) bottom = 'bottom-28';
+
+  const slide = 'transition-all duration-300 ease-out';
 
   return (
-    <div className={`fixed left-3 right-3 sm:left-auto sm:right-4 sm:max-w-sm ${bottom} z-[60] bg-white border border-zinc-200 rounded-2xl shadow-xl p-4 font-sans`}>
-      <button onClick={dismiss} aria-label="Close" className="absolute top-2 right-2 p-1 text-zinc-400 hover:text-zinc-600 cursor-pointer">
-        <X className="w-4 h-4" />
-      </button>
+    <>
+      {/* Full bar */}
+      <div
+        inert={!expanded}
+        aria-hidden={!expanded}
+        className={`fixed ${bottom} left-3 right-3 sm:left-auto ${isHome ? 'sm:right-9' : 'sm:right-4'} sm:max-w-sm z-[60] bg-white border border-zinc-200 rounded-2xl shadow-xl p-4 font-sans ${slide} ${
+          expanded ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-[120%] pointer-events-none'
+        }`}
+      >
+        <button onClick={closeBar} aria-label="Close" className="absolute top-2 right-2 p-1 text-zinc-400 hover:text-zinc-600 cursor-pointer">
+          <X className="w-4 h-4" />
+        </button>
 
-      <div className="flex items-center gap-3 pr-5">
-        <img src="/icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl shrink-0" />
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-zinc-900">Get the Witty Prints app</p>
-          <p className="text-xs text-zinc-500">Faster shopping, saves pages for offline, one tap from your home screen.</p>
+        <div className="flex items-center gap-3 pr-5">
+          <img src="/icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl shrink-0" />
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-zinc-900">Get the Witty Prints app</p>
+            <p className="text-xs text-zinc-500">Faster shopping, saves pages for offline, one tap from your home screen.</p>
+          </div>
         </div>
+
+        {showIosSteps ? (
+          <ol className="mt-3 text-xs text-zinc-700 space-y-1.5">
+            <li className="flex items-center gap-2"><Share className="w-4 h-4 text-[#5b3d8e] shrink-0" /> Tap the <b>Share</b> button in Safari</li>
+            <li className="flex items-center gap-2"><PlusSquare className="w-4 h-4 text-[#5b3d8e] shrink-0" /> Choose <b>Add to Home Screen</b></li>
+          </ol>
+        ) : (
+          <button
+            onClick={install}
+            className="mt-3 w-full py-2.5 bg-[#5b3d8e] hover:bg-[#4a3075] text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+          >
+            {ios ? 'How to install' : 'Install app'}
+          </button>
+        )}
       </div>
 
-      {showIosSteps ? (
-        <ol className="mt-3 text-xs text-zinc-700 space-y-1.5">
-          <li className="flex items-center gap-2"><Share className="w-4 h-4 text-[#5b3d8e] shrink-0" /> Tap the <b>Share</b> button in Safari</li>
-          <li className="flex items-center gap-2"><PlusSquare className="w-4 h-4 text-[#5b3d8e] shrink-0" /> Choose <b>Add to Home Screen</b></li>
-        </ol>
-      ) : (
-        <button
-          onClick={install}
-          className="mt-3 w-full py-2.5 bg-[#5b3d8e] hover:bg-[#4a3075] text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer"
-        >
-          {ios ? 'How to install' : 'Install app'}
-        </button>
-      )}
-    </div>
+      {/* Round button the bar tucks into */}
+      <button
+        inert={expanded}
+        onClick={openBar}
+        aria-label="Get the Witty Prints app"
+        className={`fixed ${bottom} ${right} z-[60] w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#5b3d8e] text-white shadow-lg shadow-black/20 flex items-center justify-center cursor-pointer hover:scale-110 active:scale-95 ${slide} ${
+          expanded ? 'opacity-0 scale-50 pointer-events-none' : 'opacity-100 scale-100'
+        }`}
+      >
+        <Download className="w-6 h-6 sm:w-7 sm:h-7" />
+      </button>
+    </>
   );
 }
