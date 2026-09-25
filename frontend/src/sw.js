@@ -13,12 +13,36 @@
 //    new version never swaps in underneath someone mid-checkout.
 import { clientsClaim } from 'workbox-core';
 import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching';
-import { registerRoute, NavigationRoute } from 'workbox-routing';
+import { registerRoute, NavigationRoute, setCatchHandler } from 'workbox-routing';
 import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
 const DAY = 24 * 60 * 60;
+
+// CloudFront answers a MISSING file with the app's index.html and a 200 (SPA
+// fallback), so a status check alone can't tell a real image/script from that
+// fallback - and CacheFirst would then serve the HTML for 30 days. Refuse to
+// cache any HTML body for a file request.
+const rejectHtml = {
+  cacheWillUpdate: async ({ response }) => {
+    if (!response || response.status !== 200) return null;
+    const type = response.headers.get('content-type') || '';
+    return /text\/html/i.test(type) ? null : response;
+  },
+};
+
+// Cache names carry a version; when the rules change, bump it and the old
+// caches (which may hold entries stored under the old rules) are deleted.
+const CACHE_VERSION = 'v2';
+const cacheName = (base) => `wp-${base}-${CACHE_VERSION}`;
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys().then((names) => Promise.all(
+    names
+      .filter((n) => /^wp-.+-v\d+$/.test(n) && !n.endsWith(`-${CACHE_VERSION}`) && !/^wp-fonts-/.test(n))
+      .map((n) => caches.delete(n)),
+  )));
+});
 
 // App shell: index.html + entry JS/CSS + icons (injected at build time).
 precacheAndRoute(self.__WB_MANIFEST);
@@ -36,8 +60,9 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), {
 registerRoute(
   ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
   new CacheFirst({
-    cacheName: 'wp-assets-v1',
+    cacheName: cacheName('assets'),
     plugins: [
+      rejectHtml,
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 200, maxAgeSeconds: 30 * DAY, purgeOnQuotaError: true }),
     ],
@@ -48,8 +73,9 @@ registerRoute(
 registerRoute(
   ({ request, sameOrigin }) => sameOrigin && request.destination === 'image',
   new CacheFirst({
-    cacheName: 'wp-site-images-v1',
+    cacheName: cacheName('site-images'),
     plugins: [
+      rejectHtml,
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 250, maxAgeSeconds: 30 * DAY, purgeOnQuotaError: true }),
     ],
@@ -63,9 +89,10 @@ registerRoute(
 registerRoute(
   ({ request, url }) => request.destination === 'image' && /^wittyprints-images-[^.]+\.s3\.[^.]+\.amazonaws\.com$/.test(url.hostname),
   new CacheFirst({
-    cacheName: 'wp-product-images-v1',
+    cacheName: cacheName('product-images'),
     fetchOptions: { mode: 'cors', credentials: 'omit' },
     plugins: [
+      rejectHtml,
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 400, maxAgeSeconds: 30 * DAY, purgeOnQuotaError: true }),
     ],
@@ -81,7 +108,7 @@ registerRoute(
     && /\.execute-api\.[^.]+\.amazonaws\.com$/.test(url.hostname)
     && /\/v1\/+(products|themes|categories)(\/|$|\?)/.test(url.pathname + url.search),
   new NetworkFirst({
-    cacheName: 'wp-api-catalog-v1',
+    cacheName: cacheName('api-catalog'),
     networkTimeoutSeconds: 4,
     plugins: [
       new CacheableResponsePlugin({ statuses: [200] }),
@@ -89,6 +116,16 @@ registerRoute(
     ],
   }),
 );
+
+// If a strategy above fails for an image (e.g. the CORS re-request to S3 is
+// refused), fall back to the browser's own plain request instead of showing a
+// broken image - the page could have loaded it fine without the worker.
+setCatchHandler(async ({ request }) => {
+  if (request.destination === 'image') {
+    try { return await fetch(request); } catch { /* offline - nothing to show */ }
+  }
+  return Response.error();
+});
 
 // Google Fonts (stylesheet + font files).
 registerRoute(
