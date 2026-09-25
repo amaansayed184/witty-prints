@@ -104,10 +104,10 @@ const OCCASION_MISSING_CATEGORIES = {
 
 // Generic fallback for festivals without dedicated local product-type photos.
 const GENERIC_CATEGORY_SLIDES = [
-  { id: 'onesie', label: 'Onesie', image: 'https://festival.wittyprints.in/wp-content/uploads/2025/08/Onesie-3.webp', slug: 'onesie' },
-  { id: 'romper', label: 'Romper', image: 'https://festival.wittyprints.in/wp-content/uploads/2025/08/Romper-2-1.webp', slug: 'romper' },
-  { id: 'sleep-suit', label: 'Sleep Suit', image: 'https://festival.wittyprints.in/wp-content/uploads/2025/08/Sleep-Suit-2.webp', slug: 'sleep-suit' },
-  { id: 't-shirt', label: 'Tshirt', image: 'https://festival.wittyprints.in/wp-content/uploads/2025/08/T-Shirt-2.webp', slug: 't-shirt' },
+  { id: 'onesie', label: 'Onesie', image: '/home page shop by category/Onesie-3-300x300.webp', slug: 'onesie' },
+  { id: 'romper', label: 'Romper', image: '/home page shop by category/Romper-2-1-300x300.webp', slug: 'romper' },
+  { id: 'sleep-suit', label: 'Sleep Suit', image: '/home page shop by category/Sleep-Suit-2-300x300.webp', slug: 'sleep-suit' },
+  { id: 't-shirt', label: 'Tshirt', image: '/home page shop by category/T-Shirt-2-300x300.webp', slug: 't-shirt' },
 ];
 
 function getCategorySlides(occasionSlug) {
