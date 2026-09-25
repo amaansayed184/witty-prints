@@ -153,6 +153,14 @@ async function apiRequest(endpoint, options = {}) {
 
     return payload;
   } catch (error) {
+    // fetch() rejects with a TypeError when the request never got an answer
+    // (offline, dropped connection, DNS) - as opposed to the server replying
+    // with an error status. Flag it so callers can show a proper offline
+    // message instead of the browser's raw "Failed to fetch".
+    if (error instanceof TypeError) {
+      error.isNetworkError = true;
+      error.message = "Couldn't reach the server. Please check your internet connection and try again.";
+    }
     if (!options.silent) {
       console.error(`[API Request Error] Failed on endpoint: ${endpoint}.`, error);
     }

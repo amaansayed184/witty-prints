@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { guardOnline, isNetworkError, useConnectivityStore } from '../../shared/store/connectivityStore';
 import { useNavigate } from 'react-router-dom';
 import { useNavigationStore } from '../../shared/store/navigationStore';
 import { checkoutAPI, accountAPI, couponsAPI } from '../../../services/api';
@@ -60,6 +61,15 @@ export default function CheckoutPage() {
       navigate('/cart', { replace: true });
     }
   }, [isLoggedIn, navigate, setLoginDrawerOpen]);
+
+  // Reached via a cached page or a saved link while offline: nothing on this
+  // page can work without the network, so say so and go back to the cart.
+  useEffect(() => {
+    if (!navigator.onLine) {
+      useConnectivityStore.getState().showNoInternet('Please connect to the internet to continue to checkout.');
+      navigate('/cart', { replace: true });
+    }
+  }, [navigate]);
 
   // ── Address state — auto-filled from the saved profile when available ──────
   const [billing, setBilling] = useState(() => ({
@@ -147,6 +157,7 @@ export default function CheckoutPage() {
   // ── Place Order ────────────────────────────────────────────────────────────
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
+    if (!guardOnline('Please connect to the internet to place your order.')) return;
 
     const billErrs = validateAddress(billing);
     const shipErrs = sameAsBilling ? {} : validateAddress(shipping);
@@ -248,6 +259,10 @@ export default function CheckoutPage() {
       });
     } catch (apiErr) {
       setPlacing(false);
+      if (isNetworkError(apiErr)) {
+        useConnectivityStore.getState().showNoInternet("We couldn't reach the server. Please check your internet connection and try again. Your cart is saved.");
+        return;
+      }
       setPlaceError(apiErr.message || 'Could not start checkout. Please try again.');
       return;
     }

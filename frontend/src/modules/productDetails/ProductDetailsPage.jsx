@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { guardOnline } from '../shared/store/connectivityStore';
 import { useParams, useNavigate } from 'react-router-dom';
 import ProductGallery from './components/ProductGallery';
 import ProductInfo from './components/ProductInfo';
@@ -140,6 +141,7 @@ export default function ProductDetailsPage() {
 
   const handleBuyNow = () => {
     if (!product || !selectedColor) return;
+    if (!guardOnline('Please connect to the internet to buy this item.')) return;
     addToCart(
       {
         id: product.id,

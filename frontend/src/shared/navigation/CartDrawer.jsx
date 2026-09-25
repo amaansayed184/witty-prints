@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { guardOnline } from '../../modules/shared/store/connectivityStore';
 import { useNavigate, Link } from 'react-router-dom';
 import { useNavigationStore } from '../../modules/shared/store/navigationStore';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
@@ -186,6 +187,7 @@ export default function CartDrawer() {
               <button 
                 onClick={(e) => {
                   e.preventDefault();
+                  if (!guardOnline('Please connect to the internet to continue to checkout.')) return;
                   setCartOpen(false);
                   if (isLoggedIn) {
                     navigate('/checkout');

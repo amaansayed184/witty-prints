@@ -8,6 +8,8 @@ import AdminGuard from './modules/admin/components/AdminGuard';
 import { HelpCircle, Receipt, Award, Gift, Loader2 } from 'lucide-react';
 import { useNavigationStore } from './modules/shared/store/navigationStore';
 import { WALLET_ENABLED } from './config/features';
+import UpdateApplier from './pwa/UpdateApplier';
+import NoInternetModal from './pwa/NoInternetModal';
 
 // ── Static Pages ──
 const PrivacyPolicyPage = lazy(() => import('./modules/shared/components/PrivacyPolicyPage'));
@@ -125,6 +127,30 @@ function UserDashboardPlaceholder() {
 // React Router doesn't reset scroll position on navigation the way a
 // classic multi-page site does - without this, a new page opens at
 // whatever scroll offset the previous page was left at.
+// Warms the main public route chunks once the browser is idle, so the service
+// worker has them cached and those pages still open offline after a first
+// visit. The chunks are small; admin/docs chunks are deliberately not here.
+function usePrefetchPublicRoutes() {
+  useEffect(() => {
+    const run = () => {
+      if (!navigator.onLine) return;
+      [
+        () => import('./modules/home'),
+        () => import('./modules/productListing'),
+        () => import('./modules/productDetails'),
+        () => import('./modules/cart'),
+        () => import('./modules/checkout'),
+      ].forEach((load) => load().catch(() => {}));
+    };
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(run, { timeout: 8000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(run, 4000);
+    return () => clearTimeout(t);
+  }, []);
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -134,9 +160,12 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  usePrefetchPublicRoutes();
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <UpdateApplier />
+      <NoInternetModal />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Core layouts under public wrapper */}

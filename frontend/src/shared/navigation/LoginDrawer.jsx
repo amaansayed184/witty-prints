@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { guardOnline } from '../../modules/shared/store/connectivityStore';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, User, Loader2 } from 'lucide-react';
 import gsap from 'gsap';
@@ -87,6 +88,7 @@ export default function LoginDrawer() {
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError(null);
+    if (!guardOnline('Please connect to the internet to sign in.')) return;
 
     if (!username.trim() || !password.trim()) {
       setLoginError('Please enter both email/username and password.');
@@ -143,6 +145,7 @@ export default function LoginDrawer() {
     e.preventDefault();
     setOtpError(null);
     setOtpNotice(null);
+    if (!guardOnline('Please connect to the internet to sign in.')) return;
 
     if (!otpEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(otpEmail.trim())) {
       setOtpError('Please enter a valid email address.');
@@ -164,6 +167,7 @@ export default function LoginDrawer() {
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     setOtpError(null);
+    if (!guardOnline('Please connect to the internet to sign in.')) return;
 
     if (!otpCode.trim()) {
       setOtpError('Please enter the code from your email.');

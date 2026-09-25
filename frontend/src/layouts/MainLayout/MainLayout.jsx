@@ -1,5 +1,7 @@
 import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import OfflineBanner from '../../pwa/OfflineBanner';
+import InstallPrompt from '../../pwa/InstallPrompt';
 import { TopBar, Navbar, Footer, Breadcrumb, SearchDrawer, CartDrawer, MobileMenu, LoginDrawer } from '../../shared/navigation';
 
 // Routes that render full-bleed (edge-to-edge) page content
@@ -26,6 +28,7 @@ export default function MainLayout() {
 
       {/* 1. Global Announcement Top Bar */}
       <TopBar />
+      <OfflineBanner />
 
       {/* 2. Scroll-sensitive Navigation Header */}
       <Navbar />
@@ -71,6 +74,7 @@ export default function MainLayout() {
       <SearchDrawer />
       <CartDrawer />
       <LoginDrawer />
+      <InstallPrompt />
       <MobileMenu />
     </div>
   );

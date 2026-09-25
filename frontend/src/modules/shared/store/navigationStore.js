@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { cartAPI, wishlistAPI, guestSyncAPI } from '../../../services/api';
+import { isNetworkError } from './connectivityStore';
 
 // Defensive localStorage utility
 const safeGetItem = (key, fallback = null) => {
@@ -50,22 +51,71 @@ const isUserLoggedIn = () => {
   }
 };
 
+// Cart edits a logged-in customer makes while offline (or while the API is
+// unreachable) are kept here and replayed in order once the network is back.
+// The server builds the order from ITS copy of the cart, so silently dropping
+// an offline edit would mean the customer sees one cart and is charged for
+// another. Cleared on login/logout so one account's edits can never replay
+// into another's.
+const CART_QUEUE_KEY = 'witty_cart_sync_queue';
+
+async function runCartAction(action) {
+  if (action.type === 'add') {
+    await cartAPI.addItem(action.payload);
+  } else if (action.type === 'update') {
+    await cartAPI.updateItem(action.itemId, action.quantity);
+  } else if (action.type === 'clear') {
+    await cartAPI.clearCart();
+  }
+}
+
+let flushingCartQueue = false;
+export async function flushCartSyncQueue() {
+  if (flushingCartQueue || !navigator.onLine) return;
+  flushingCartQueue = true;
+  try {
+    for (;;) {
+      const queue = safeGetItem(CART_QUEUE_KEY, []);
+      if (queue.length === 0) break;
+      try {
+        await runCartAction(queue[0]);
+      } catch (err) {
+        // Still no connection: keep everything queued and try again later.
+        // A server rejection (not a network failure) can't succeed on retry,
+        // so that one action is dropped - same outcome as before this queue.
+        if (isNetworkError(err) || !navigator.onLine) break;
+      }
+      // Re-read: new actions may have been queued while this one was in flight.
+      safeSetItem(CART_QUEUE_KEY, safeGetItem(CART_QUEUE_KEY, []).slice(1));
+    }
+  } finally {
+    flushingCartQueue = false;
+  }
+}
+
 /**
- * Try to sync cart with backend API if available.
- * Falls back silently to localStorage if API is unreachable.
+ * Sync a cart edit to the backend. Falls back silently to localStorage; if the
+ * failure was the network, the edit is queued for replay (see above).
  */
 async function syncCartWithAPI(action) {
-  try {
-    if (action.type === 'add') {
-      await cartAPI.addItem(action.payload);
-    } else if (action.type === 'update') {
-      await cartAPI.updateItem(action.itemId, action.quantity);
-    } else if (action.type === 'clear') {
-      await cartAPI.clearCart();
-    }
-  } catch {
-    // API unavailable — localStorage fallback is fine
+  const queue = safeGetItem(CART_QUEUE_KEY, []);
+  if (queue.length > 0) {
+    // Earlier edits are still waiting - this one must go after them, in order.
+    safeSetItem(CART_QUEUE_KEY, [...queue, action]);
+    flushCartSyncQueue();
+    return;
   }
+  try {
+    await runCartAction(action);
+  } catch (err) {
+    if (isNetworkError(err) || !navigator.onLine) safeSetItem(CART_QUEUE_KEY, [action]);
+    // else: the server rejected it - localStorage fallback is fine, as before
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => { if (isUserLoggedIn()) flushCartSyncQueue(); });
+  if (isUserLoggedIn()) flushCartSyncQueue();
 }
 
 export const useNavigationStore = create((set, get) => ({
@@ -132,6 +182,8 @@ export const useNavigationStore = create((set, get) => ({
    * If userData is provided, use it; otherwise build a mock profile from email.
    */
   loginUser: (email, tokenOrTokens, userData) => {
+    // Edits queued under a previous session must never replay into this one.
+    safeRemoveItem(CART_QUEUE_KEY);
     // Handle both: loginUser(email, tokenString) and loginUser(email, {accessToken, idToken, refreshToken}, userObj)
     if (typeof tokenOrTokens === 'string') {
       safeSetRawItem('witty_access_token', tokenOrTokens);
@@ -201,6 +253,7 @@ export const useNavigationStore = create((set, get) => ({
   // browsing as a guest with whatever's already in the cart. Orders are
   // genuinely account-specific and always cleared.
   logout: () => {
+    safeRemoveItem(CART_QUEUE_KEY);
     safeRemoveItem('witty_mock_user');
     safeRemoveItem('witty_orders');
     safeRemoveItem('witty_access_token');
