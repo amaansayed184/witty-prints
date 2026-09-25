@@ -33,6 +33,16 @@ The full wipe-and-reupload described as the eventual plan in the original paused
 
 </details>
 
+## Completed 2026-09-25/26 — PWA, image fixes, deploy script
+
+- **PWA shipped to production** (commit `975b544`): installable app, offline browsing of viewed pages, offline cart with sync queue, no-internet popup on purchase paths, automatic updates. Verified live in real Chrome: `sw.js` served as JavaScript, zero installability errors, home page loads offline, catalog + S3 images cached. Tested with puppeteer + system Chrome (the embedded browser pane cannot register service workers). Architecture in [ARCHITECTURE.md](ARCHITECTURE.md) §4.
+- **Broken category tiles fixed** (`f48b1f3`): the four Onesie/Romper/Sleep Suit/T-Shirt tiles on `/categories/*` hot-linked `festival.wittyprints.in/wp-content/uploads/...` (old WordPress paths that were never in the S3 bucket; CloudFront returned `index.html`/200 for them). Now use the local `public/home page shop by category/` images. Crawled 130 live pages afterwards — no broken images, no failed requests, no console errors.
+- **Wrong site URL in metadata fixed:** `frontend/.env` had `VITE_SITE_URL=https://testfestival.wittyprints.in`, so canonical/OG URLs on SEO-component pages pointed at the test domain. Set to `https://festival.wittyprints.in` (`.env` is gitignored — set it on any other machine that builds for production).
+- **Service worker hardened** (`f59788a`): file caches no longer store an `index.html` fallback as an image/script (it could stick for 30 days); cache names versioned so old caches are purged; plain-fetch fallback if the CORS re-fetch of an S3 image is refused. The exact images a user reported broken could not be reproduced (all 3,472 catalog image URLs load), so this fixes a demonstrated weakness, not a confirmed match for that report.
+- **Install prompt reworked** (`e487d78`): no "2 page views first" rule; homepage shows the bar for 5 s then a round download button on the right above the WhatsApp button.
+- **`frontend/deploy.sh` added** (`8eaaf99`, `d8f855d`): guarded build + two-tier S3 upload + CloudFront invalidation + live content-type verification; `frontend/.gitattributes` pins `*.sh` to LF.
+- **Still open from this work:** update flow untested across two real deploys; share image (`og-image`) missing; push notifications deferred until there is something to send.
+
 ## Completed
 
 - **Navratri added to the homepage's "Shop by Theme" section, 2026-08-09.** That section is real, admin-managed data (`GET /themes` → `TYPE#THEME` records), not hardcoded — added a `THEME#navratri` record (name/description/bannerImage) matching the exact shape of the existing 4, and uploaded its icon to S3 at `theme-logos/navratri.png` (same convention as `theme-logos/bakrid.png` etc.). Pure data change, no code touched. Verified live: theme appears correctly ordered alongside the other 4, links to `/categories/navratri`, icon image loads (512px, not broken), console clean.

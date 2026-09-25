@@ -15,6 +15,7 @@ Everything on your explicit postpone list, plus what's needed to properly re-ena
 | Referral program (both referrer/referee reward logic, admin surface) | 2.5–3 days | Currently 0% built |
 | Multi-language support (translation layer, locale switching) | 3–5 days | Proposal-required; flagged in [ROADMAP_MVP.md](ROADMAP_MVP.md) as excluded from the 10-day window by default — confirm this is acceptable, since the client proposal does commit to it |
 | Location detection (delivery estimation/personalization) | 1–2 days | Same proposal-required, same flag |
+| Web push notifications | 3–4 days | Deferred 2026-09-26 — no offers to announce yet. The PWA worker is already `injectManifest`, so this is additive: VAPID keys (private key in SSM/Secrets Manager), `push`/`notificationclick` handlers in `frontend/src/sw.js`, a DynamoDB subscriptions table (link to user when logged in), a send Lambda using `web-push` that deletes subscriptions on 404/410, an admin compose screen, and an opt-in prompt shown after a user action (never on page load). Start with order-status updates to one customer plus admin broadcasts. iOS only delivers push to an *installed* PWA (16.4+). Cost is negligible (DynamoDB + Lambda). |
 
 ## Milestone P2 — Admin panel completion
 Full detail in [ADMIN_PANEL.md](ADMIN_PANEL.md).

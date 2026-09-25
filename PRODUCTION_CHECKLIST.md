@@ -105,6 +105,10 @@ Extends the checklist above — covers the full catalog rebuild (real content/ i
 - [x] Public catalog browsing (`GET /products`, bare and filtered) unaffected throughout
 - [x] SPA deep-linking confirmed working (S3 error-document fallback serves `index.html` for any client-side route, including all 5 static/legal pages)
 - [x] Live site confirmed serving the latest build (bundle hash matches the local `dist/` output, not a stale cache)
+- [x] Frontend deploys go through `frontend/deploy.sh` (guards `.env`, two-tier cache-control, invalidates `index.html`/`sw.js`/`manifest.webmanifest`, verifies content types live) — 2026-09-26
+- [x] PWA live: `sw.js` served as `application/javascript` (not the SPA fallback), manifest valid, no installability errors, home page loads offline — verified in real Chrome 2026-09-25
+- [ ] PWA update flow observed across two real production deploys (verified locally only)
+- [ ] Share image added (`og-image` is referenced by `index.html` and the SEO component; the file does not exist)
 
 **Post-M11 additions (found and fixed 2026-07-29, not in the original M1–M11 plan)**
 - [x] Coupons actually apply a discount at real checkout — two independent bugs (frontend never sent the code; backend's `'percentage'` vs. admin-created `'percent'` type-string mismatch silently zeroed every discount) found and fixed together; proven live with a real coupon computing a genuine nonzero discount
