@@ -6,11 +6,15 @@ const DISMISS_KEY = 'wp_install_dismissed_at';
 const DISMISS_DAYS = 14;
 // On the homepage the full bar shows for this long, then tucks into the circle.
 const BAR_SHOW_MS = 5000;
-// Never show on pages where the person is mid-task.
-const HIDDEN_PATHS = [/^\/admin/, /^\/checkout/, /^\/order-success/, /^\/auth/];
 
 function isStandalone() {
   return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+// Phones and tablets only: the primary pointer is a finger. A laptop with a
+// touchscreen still has a mouse/trackpad as primary, so it is excluded.
+function isTouchDevice() {
+  return window.matchMedia?.('(pointer: coarse)').matches === true;
 }
 
 function isIos() {
@@ -28,10 +32,10 @@ function recentlyDismissed() {
 }
 
 /**
- * "Get the app" prompt. On the homepage a full bar appears and, after 5
- * seconds, tucks away into a round download button on the right (like the
- * WhatsApp button); tapping the button brings the full bar back. On other
- * pages only the round button is shown.
+ * "Get the app" prompt - homepage only, phones and tablets only. The full bar
+ * appears when the homepage opens and, after 5 seconds, tucks away into a
+ * round download button on the right (above the WhatsApp button); tapping the
+ * button brings the full bar back.
  *
  * Android/Chrome/Edge: our own bar triggers the real one-tap install.
  * iPhone/iPad: Apple doesn't allow that from a website, so the bar shows the
@@ -49,7 +53,7 @@ export default function InstallPrompt() {
   const isHome = pathname === '/';
 
   useEffect(() => {
-    if (isStandalone() || recentlyDismissed()) return undefined;
+    if (isStandalone() || recentlyDismissed() || !isTouchDevice()) return undefined;
     setHidden(false);
 
     // The event usually fires before this component mounts; index.html's
@@ -78,7 +82,7 @@ export default function InstallPrompt() {
   // Every time the homepage opens: full bar for a few seconds, then the circle.
   useEffect(() => {
     setShowIosSteps(false);
-    if (!isHome) { setExpanded(false); return undefined; }
+    if (!isHome) { setExpanded(false); return undefined; }  // no bar off the homepage
     setExpanded(true);
     const t = setTimeout(() => setExpanded(false), BAR_SHOW_MS);
     return () => clearTimeout(t);
@@ -107,14 +111,11 @@ export default function InstallPrompt() {
 
   const eligible = ios || canInstall;
   if (hidden || !eligible) return null;
-  if (HIDDEN_PATHS.some((re) => re.test(pathname))) return null;
+  if (!isHome) return null;
 
-  // Sit above the homepage WhatsApp button (bottom-9, 64px) and above the
-  // product page's fixed bottom bar.
-  let bottom = 'bottom-4';
-  let right = 'right-4';
-  if (isHome) { bottom = 'bottom-[7.5rem]'; right = 'right-9'; }
-  else if (pathname.startsWith('/products/')) bottom = 'bottom-28';
+  // Sits above the homepage WhatsApp button (bottom-9, 64px), on the right.
+  const bottom = 'bottom-[7.5rem]';
+  const right = 'right-9';
 
   const slide = 'transition-all duration-300 ease-out';
 
@@ -124,7 +125,7 @@ export default function InstallPrompt() {
       <div
         inert={!expanded}
         aria-hidden={!expanded}
-        className={`fixed ${bottom} left-3 right-3 sm:left-auto ${isHome ? 'sm:right-9' : 'sm:right-4'} sm:max-w-sm z-[60] bg-white border border-zinc-200 rounded-2xl shadow-xl p-4 font-sans ${slide} ${
+        className={`fixed ${bottom} left-3 right-3 sm:left-auto sm:right-9 sm:max-w-sm z-[60] bg-white border border-zinc-200 rounded-2xl shadow-xl p-4 font-sans ${slide} ${
           expanded ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-[120%] pointer-events-none'
         }`}
       >
