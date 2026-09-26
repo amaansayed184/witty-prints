@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import FestivalDecor from '../../../festival/FestivalDecor';
 
 export default function StickyPurchaseBar({
   product,
@@ -27,6 +28,7 @@ export default function StickyPurchaseBar({
         isVisible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 pointer-events-none'
       }`}
     >
+      <FestivalDecor slot="sticky" />
       <div className="max-w-7xl mx-auto flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 
         {/* Thumbnail, Title, Prices — full name wraps up to 2 lines on

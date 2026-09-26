@@ -1,12 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Logo from './Logo';
+import FestivalDecor from '../../festival/FestivalDecor';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="font-sans select-none" aria-label="Global Footer">
+    <footer className="font-sans select-none relative" aria-label="Global Footer">
+      <FestivalDecor slot="footer" />
 
       {/* ── Section 1: Main footer body (405.6px) ──────────────────────── */}
       <div className="bg-[#f0ece4] md:h-[405px] flex items-start border-t border-zinc-300/40">

@@ -1,0 +1,15 @@
+import './diwali.css';
+import Defs from './Defs';
+import { Header, Hero, Offers, Divider, Footer, Gallery, Sticky, Listing, Side } from './slots';
+
+// The Diwali theme pack. `slots` are the decoration points pages ask for via
+// <FestivalDecor slot="..."/>; `offersTitle` swaps the bundle-offers heading;
+// `badgeFor` returns a ribbon label for products that belong to this festival.
+export default {
+  id: 'diwali',
+  name: 'Diwali',
+  Defs,
+  slots: { header: Header, hero: Hero, offers: Offers, divider: Divider, footer: Footer, gallery: Gallery, sticky: Sticky, listing: Listing, side: Side },
+  offersTitle: 'Diwali Special Offers',
+  badgeFor: (product, festival) => (product && product.festival === festival ? 'DIWALI SPECIAL' : null),
+};

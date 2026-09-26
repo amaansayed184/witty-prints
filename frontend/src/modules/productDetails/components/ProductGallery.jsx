@@ -1,4 +1,5 @@
 import React from 'react';
+import FestivalDecor from '../../../festival/FestivalDecor';
 
 /**
  * ProductGallery
@@ -13,6 +14,7 @@ export default function ProductGallery({
     <div className="w-full flex flex-col gap-4">
       {/* Large Main Product Image */}
       <div className="w-full aspect-square bg-[#f9f9f9] border border-zinc-200 rounded-2xl overflow-hidden flex items-center justify-center relative">
+        <FestivalDecor slot="gallery" />
         <img
           src={activeImage}
           alt="Product Preview"

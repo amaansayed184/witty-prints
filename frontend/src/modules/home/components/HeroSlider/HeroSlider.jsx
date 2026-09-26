@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Navigation, Pagination } from 'swiper/modules';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import FestivalDecor from '../../../../festival/FestivalDecor';
 
 import 'swiper/css';
 import 'swiper/css/navigation';
@@ -89,6 +90,8 @@ export default function HeroSlider() {
       >
         <ChevronRight className="w-6 h-6" />
       </button>
+
+      <FestivalDecor slot="hero" />
 
       {/* Pagination Dots */}
       <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">

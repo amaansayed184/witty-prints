@@ -1,4 +1,6 @@
 import React from 'react';
+import FestivalDecor from '../../../../festival/FestivalDecor';
+import { useFestival } from '../../../../festival/festivalContext';
 
 const BagIcon = () => (
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0 select-none pointer-events-none">
@@ -12,6 +14,8 @@ const BagIcon = () => (
 );
 
 export default function FestiveOffersBanner() {
+  const { pack } = useFestival();
+  const festive = Boolean(pack);
   const bundleOffers = [
     { text: "Shop for ₹1,199 & Get ", discount: "₹100 OFF" },
     { text: "Shop for ₹1,799 & Get ", discount: "₹200 OFF" },
@@ -19,11 +23,12 @@ export default function FestiveOffersBanner() {
   ];
 
   return (
-    <section className="w-full bg-gradient-to-r from-[#4d3a91] via-[#5e4da1] to-[#4d3a91] md:h-[208px] py-8 md:py-0 flex items-center select-none" aria-label="Festive Bundle Offers">
-      <div className="max-w-7xl mx-auto px-6 flex flex-col items-center justify-center gap-6 w-full h-full">
+    <section className={`w-full bg-gradient-to-r from-[#4d3a91] via-[#5e4da1] to-[#4d3a91] md:h-[208px] py-8 md:py-0 flex items-center select-none${festive ? ' relative overflow-hidden' : ''}`} aria-label="Festive Bundle Offers">
+      <FestivalDecor slot="offers" />
+      <div className={`max-w-7xl mx-auto px-6 flex flex-col items-center justify-center gap-6 w-full h-full${festive ? ' relative z-10' : ''}`}>
         {/* Title */}
         <h3 className="font-sans font-bold text-2xl md:text-[32px] text-white text-center leading-tight tracking-wide">
-          Festive Bundle Offers
+          {pack?.offersTitle || 'Festive Bundle Offers'}
         </h3>
 
         {/* Offers Grid */}

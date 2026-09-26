@@ -12,6 +12,7 @@ import Testimonials from './components/Testimonials/Testimonials';
 import ContactFAQ from './components/ContactFAQ/ContactFAQ';
 import WhatsAppButton from './components/WhatsAppButton/WhatsAppButton';
 import gsap from 'gsap';
+import FestivalDecor from '../../festival/FestivalDecor';
 
 export default function HomePage() {
   const sectionsRef = useRef([]);
@@ -31,7 +32,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-12 pb-12 relative">
       
       {/* 1. Hero Spotlight Banner */}
       <div ref={addToRef}>
@@ -91,6 +92,7 @@ export default function HomePage() {
       {/* Floating WhatsApp chat button — fixed position, outside the
           stagger-reveal flow above */}
       <WhatsAppButton />
+      <FestivalDecor slot="side" />
 
     </div>
   );

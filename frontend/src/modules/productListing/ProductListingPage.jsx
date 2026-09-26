@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import FestivalDecor from '../../festival/FestivalDecor';
 
 import ShopByProduct from './components/ShopByProduct';
 import ThemeSubGallery, { SUB_GALLERIES } from './components/ThemeSubGallery';
@@ -458,6 +459,7 @@ export default function ProductListingPage() {
     <div className="w-full overflow-x-hidden">
       {/* ── Hero Banner ─────────────────────────────── */}
       <div className="w-full relative overflow-hidden bg-[#f0e8f8] leading-none">
+        <FestivalDecor slot="listing" />
         <img
           src={heroBanner}
           alt={meta.heading}

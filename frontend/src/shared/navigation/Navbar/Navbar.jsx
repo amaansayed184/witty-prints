@@ -3,6 +3,7 @@ import Logo from '../Logo';
 import DesktopMenu from '../DesktopMenu';
 import NavbarActions from '../NavbarActions';
 import MobileMenuButton from '../MobileMenuButton';
+import FestivalDecor from '../../../festival/FestivalDecor';
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -42,6 +43,7 @@ export default function Navbar() {
         <NavbarActions />
 
       </div>
+      <FestivalDecor slot="header" scrolled={isScrolled} />
     </header>
   );
 }

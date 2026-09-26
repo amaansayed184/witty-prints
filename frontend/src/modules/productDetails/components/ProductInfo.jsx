@@ -1,5 +1,6 @@
 import React from 'react';
 import { Upload } from 'lucide-react';
+import { useFestivalBadge } from '../../../festival/festivalContext';
 
 export default function ProductInfo({
   product,
@@ -19,6 +20,7 @@ export default function ProductInfo({
   onBuyNow,
 }) {
   const { title, price, originalPrice, discount, badges, features, colors, sizes } = product;
+  const festivalBadge = useFestivalBadge(product);
 
   return (
     <div className="w-full flex flex-col gap-5 text-[#1e1b24] font-sans">
@@ -34,6 +36,8 @@ export default function ProductInfo({
           </span>
         ))}
       </div>
+
+      {festivalBadge && <span className="fest-badge self-start">{festivalBadge}</span>}
 
       {/* Title */}
       <h1 className="font-sans text-[24px] sm:text-[28px] font-semibold leading-tight text-zinc-900 tracking-tight">

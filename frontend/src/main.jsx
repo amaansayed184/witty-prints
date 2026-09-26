@@ -6,6 +6,7 @@ import App from './App.jsx'
 import ErrorBoundary from './modules/shared/components/ErrorBoundary'
 import { registerPwa } from './pwa/registerPwa'
 import { initConnectivity } from './modules/shared/store/connectivityStore'
+import FestivalProvider from './festival/FestivalProvider'
 
 initConnectivity()
 registerPwa()
@@ -27,7 +28,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <HelmetProvider>
       <ErrorBoundary>
-        <App />
+        <FestivalProvider>
+          <App />
+        </FestivalProvider>
       </ErrorBoundary>
     </HelmetProvider>
   </StrictMode>,

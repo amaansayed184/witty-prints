@@ -1,0 +1,48 @@
+/* Diwali pack - only loaded with the pack's chunk. Scoped to the data
+   attribute the provider sets once the pack has loaded. */
+
+/* Highlight for the active festival's tile in "Shop By Theme". */
+[data-festival='diwali'] .fest-theme-active {
+  background: linear-gradient(135deg, #ffe9a8, #f6c453);
+  border-color: #e8a317;
+}
+[data-festival='diwali'] .fest-theme-active span {
+  color: #3b1f68;
+  font-weight: 800;
+}
+
+/* Ribbon on festival products ("DIWALI SPECIAL"). */
+.fest-badge {
+  display: inline-block;
+  background: linear-gradient(90deg, #f6c453, #e8a317);
+  color: #3b1f68;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  line-height: 1;
+  padding: 4px 9px;
+  border-radius: 4px;
+}
+.fest-badge-corner {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  z-index: 10;
+  border-radius: 0 4px 4px 0;
+}
+
+/* Sparkles are the only thing that moves, and only if the visitor allows motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .dw-twinkle {
+    animation: dw-twinkle 2.6s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .dw-twinkle-b {
+    animation-delay: 1.3s;
+  }
+  @keyframes dw-twinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.7); }
+  }
+}

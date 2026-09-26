@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingCart, Search, GitCompare, Heart, Star } from 'lucide-react';
 import { useNavigationStore } from '../store/navigationStore';
+import { useFestivalBadge } from '../../../festival/festivalContext';
 
 export default function ProductCard({
   product,
@@ -9,6 +10,7 @@ export default function ProductCard({
 }) {
   const { addToCart, toggleWishlist, wishlist } = useNavigationStore();
   const isWishlisted = wishlist.includes(product.id);
+  const festivalBadge = useFestivalBadge(product);
 
   const handleAddToCart = (e) => {
     e.preventDefault();
@@ -58,6 +60,7 @@ export default function ProductCard({
     >
       {/* Product Image Section */}
       <div className="w-full aspect-square relative overflow-hidden bg-[#eaeaea] flex items-center justify-center rounded-t-[16px]">
+        {festivalBadge && <span className="fest-badge fest-badge-corner">{festivalBadge}</span>}
         <Link to={`/products/${slug || id}`} className="w-full h-full flex items-center justify-center">
           <div className="relative w-full h-full">
             <img 

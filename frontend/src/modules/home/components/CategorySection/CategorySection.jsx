@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CategoryCard, Container } from '../../../shared/components';
 import productService from '../../../../services/product.service';
+import FestivalDecor from '../../../../festival/FestivalDecor';
 
 export default function CategorySection() {
   const [categories, setCategories] = useState([]);
@@ -108,6 +109,7 @@ export default function CategorySection() {
         <h2 className="font-sans font-bold text-2xl sm:text-3xl text-zinc-900 text-center leading-tight">
           Shop By Category
         </h2>
+        <FestivalDecor slot="divider" className="-mt-5 mb-0" />
 
         {/* Carousel Wrapper */}
         <div className="relative px-7 sm:px-16 max-w-7xl mx-auto">

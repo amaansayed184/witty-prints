@@ -99,14 +99,14 @@ registerRoute(
   }),
 );
 
-// Public catalog API only. The path list is an allowlist on purpose: anything
+// Public catalog API + the public festival-theme setting only. The path list is an allowlist on purpose: anything
 // not named here (auth, cart, orders, wishlist, admin, uploads...) is never
 // cached. `\/+` because the client joins the base URL with a leading slash and
 // requests come through as `/v1//products`.
 registerRoute(
   ({ request, url }) => request.method === 'GET'
     && /\.execute-api\.[^.]+\.amazonaws\.com$/.test(url.hostname)
-    && /\/v1\/+(products|themes|categories)(\/|$|\?)/.test(url.pathname + url.search),
+    && /\/v1\/+(products|themes|categories|site\/festival)(\/|$|\?)/.test(url.pathname + url.search),
   new NetworkFirst({
     cacheName: cacheName('api-catalog'),
     networkTimeoutSeconds: 4,
