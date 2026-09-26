@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { X, Share, PlusSquare, Download } from 'lucide-react';
 
-const DISMISS_KEY = 'wp_install_dismissed_at';
+// v2: the original prompt also stored a dismissal when the close button was
+// tapped. Closing now only tucks the bar into the round button, so those old
+// values must not keep hiding it - hence a new key.
+const DISMISS_KEY = 'wp_install_declined_at';
 const DISMISS_DAYS = 14;
 // On the homepage the full bar shows for this long, then tucks into the circle.
 const BAR_SHOW_MS = 5000;
