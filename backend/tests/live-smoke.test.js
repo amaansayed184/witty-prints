@@ -221,3 +221,73 @@ test('a real percent-type coupon (as the admin UI actually creates them) compute
     });
   }
 });
+
+// ── Site festival theme ──────────────────────────────────────────────────
+
+test('public festival endpoint answers with a festival (or null) and is cacheable', async () => {
+  const response = await fetch(`${API_BASE_URL}/site/festival`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('cache-control') || '', /max-age=\d+/);
+  const body = await response.json();
+  assert.ok('festival' in body, 'response must carry a "festival" key (null = Default look)');
+  assert.ok(body.festival === null || typeof body.festival === 'string');
+  assert.ok(!Number.isNaN(Date.parse(body.serverTime)), 'serverTime must be an ISO timestamp');
+});
+
+test('changing the site festival requires an admin', async () => {
+  const { status: noAuth } = await api('/admin/site/festival', { method: 'PUT', body: JSON.stringify({ festival: null }) });
+  assert.equal(noAuth, 401);
+  const { status: noAuthGet } = await api('/admin/site/festival');
+  assert.equal(noAuthGet, 401);
+
+  const customer = await registerTestCustomer('festival');
+  const { status: nonAdmin } = await api('/admin/site/festival', {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${customer.token}` },
+    body: JSON.stringify({ festival: 'diwali' }),
+  });
+  assert.equal(nonAdmin, 403);
+});
+
+// Real admin round trip. Restores whatever festival setting was there before,
+// so a test run can never leave the live site wearing a different theme.
+test('admin can set, read back and reset the festival theme; bad input is rejected', { skip: !adminEmail || !adminPassword }, async () => {
+  const { body: loginBody } = await api('/auth', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'login', email: adminEmail, password: adminPassword }),
+  });
+  const token = loginBody?.tokens?.accessToken;
+  assert.ok(token, 'admin login should succeed');
+  const auth = { Authorization: `Bearer ${token}` };
+
+  const { body: before } = await api('/admin/site/festival', { headers: auth });
+  const original = before.config;
+  try {
+    const set = await api('/admin/site/festival', {
+      method: 'PUT', headers: auth,
+      body: JSON.stringify({ festival: 'diwali', startDate: '2000-01-01', endDate: '2999-12-31' }),
+    });
+    assert.equal(set.status, 200);
+    assert.equal(set.body.live.festival, 'diwali');
+
+    const pub = await (await fetch(`${API_BASE_URL}/site/festival`)).json();
+    assert.equal(pub.festival, 'diwali');
+
+    const future = await api('/admin/site/festival', {
+      method: 'PUT', headers: auth,
+      body: JSON.stringify({ festival: 'diwali', startDate: '2999-01-01' }),
+    });
+    assert.equal(future.body.live.festival, null, 'a not-yet-started window falls back to Default');
+    assert.equal(future.body.live.reason, 'scheduled');
+
+    const unknown = await api('/admin/site/festival', { method: 'PUT', headers: auth, body: JSON.stringify({ festival: 'no-such-festival' }) });
+    assert.equal(unknown.status, 400);
+    const badDate = await api('/admin/site/festival', { method: 'PUT', headers: auth, body: JSON.stringify({ festival: 'diwali', endDate: '2026-02-31' }) });
+    assert.equal(badDate.status, 400);
+  } finally {
+    await api('/admin/site/festival', {
+      method: 'PUT', headers: auth,
+      body: JSON.stringify({ festival: original.festival, startDate: original.startDate, endDate: original.endDate }),
+    });
+  }
+});

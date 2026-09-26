@@ -7,6 +7,7 @@ const { sendOrderConfirmationEmail } = require('./email');
 const addressService = require('./domain/addressService');
 const customerService = require('./domain/customerService');
 const accountStatusService = require('./domain/accountStatusService');
+const festival = require('./festival');
 const { S3Client, PutObjectCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
@@ -153,6 +154,11 @@ exports.handler = async (event) => {
     if (pathSegments[0] === 'themes') {
       if (httpMethod === 'GET' && pathSegments.length === 1) return await handleListThemes();
       if (httpMethod === 'GET' && pathSegments.length === 2) return await handleGetTheme(pathSegments[1]);
+    }
+
+    // ── SITE FESTIVAL (public) - which festival theme the storefront wears ──
+    if (pathSegments[0] === 'site' && pathSegments[1] === 'festival' && pathSegments.length === 2 && httpMethod === 'GET') {
+      return await handleGetActiveFestival();
     }
 
     // ── CART ──
@@ -625,6 +631,45 @@ async function handleGetTheme(slug) {
   const theme = items.find(i => i.entityType === 'THEME');
   if (!theme) return error(404, 'Theme not found');
   return respond(200, { theme });
+}
+
+// ── Site festival theme (see festival.js for why this is its own record) ──
+
+// Public + cacheable: the storefront reads this on every load. Cached for a
+// minute in the browser, so a switch reaches visitors within ~60s.
+async function handleGetActiveFestival() {
+  const config = await getItem(MAIN_TABLE, festival.CONFIG_KEY);
+  const { festival: active } = festival.resolveActiveFestival(config);
+  return {
+    ...respond(200, { festival: active, serverTime: new Date().toISOString() }),
+    headers: { ...headers, 'Cache-Control': 'public, max-age=60' },
+  };
+}
+
+async function handleAdminGetFestival() {
+  const config = await getItem(MAIN_TABLE, festival.CONFIG_KEY);
+  const { festival: active, reason } = festival.resolveActiveFestival(config);
+  return respond(200, {
+    config: config
+      ? { festival: config.festival || null, startDate: config.startDate || null, endDate: config.endDate || null, updatedAt: config.updatedAt, updatedBy: config.updatedBy }
+      : { festival: null, startDate: null, endDate: null },
+    live: { festival: active, reason },
+  });
+}
+
+async function handleAdminSetFestival(body, event) {
+  let input;
+  try { input = JSON.parse(body || 'null'); } catch { return error(400, 'Request body must be valid JSON'); }
+  const themes = await queryGSI1('TYPE#THEME', 'THEME#');
+  const known = new Set(themes.map(t => t.slug).filter(Boolean));
+  const normalized = festival.validateFestivalInput(input, known);
+  const updatedBy = await getUserId(event);
+  await putItem(MAIN_TABLE, {
+    ...festival.CONFIG_KEY, entityType: 'SITE_CONFIG',
+    ...normalized, updatedAt: new Date().toISOString(), updatedBy,
+  });
+  const { festival: active, reason } = festival.resolveActiveFestival(normalized);
+  return respond(200, { message: 'Festival theme updated', config: normalized, live: { festival: active, reason } });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1558,6 +1603,11 @@ async function handleAdminRoute(pathSegments, httpMethod, body, params, event) {
       });
       return respond(200, { message: 'Coupon updated', code: couponId });
     }
+  }
+
+  if (pathSegments[0] === 'site' && pathSegments[1] === 'festival' && pathSegments.length === 2) {
+    if (httpMethod === 'GET') return await handleAdminGetFestival();
+    if (httpMethod === 'PUT') return await handleAdminSetFestival(body, event);
   }
 
   if (pathSegments[0] === 'themes') {
