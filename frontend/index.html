@@ -30,6 +30,41 @@
 </head>
 
 <body>
+  <!-- Diwali preloader, critical-path placeholder: the exact same background
+       gradient the real (canvas-driven) preloader opens with, shown instantly
+       on first paint - before React/JS has had a chance to mount - so there's
+       no flash of blank page or the plain site behind it. Hidden by default;
+       the inline script below reveals it only when Diwali is the visitor's
+       cached/previewed festival and it hasn't already played this session
+       (same check src/preloader/shouldShow.js makes, kept in sync by hand -
+       Default visitors never see or pay for any of this). Preloader.jsx
+       removes this node the instant its own canvas is ready to paint. -->
+  <div id="wp-preboot" style="display:none;position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 40%, #65171f 0%, #31000a 48%, #110103 100%);"></div>
+  <script>
+    (function () {
+      try {
+        if (sessionStorage.getItem('wp_preloader_shown_v1')) return;
+        var q = new URLSearchParams(location.search).get('festival');
+        if (q === 'off' || q === 'exit') return;
+        var show = q === 'diwali';
+        if (!show) {
+          var preview = sessionStorage.getItem('wp_festival_preview');
+          if (preview === 'off') return;
+          show = preview === 'diwali';
+        }
+        if (!show) {
+          var cached = JSON.parse(localStorage.getItem('wp_festival_v1') || 'null');
+          show = !!(cached && cached.festival === 'diwali' && Date.now() - cached.at < 86400000);
+        }
+        if (!show) return;
+        document.getElementById('wp-preboot').style.display = 'block';
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap';
+        document.head.appendChild(link);
+      } catch (e) { /* private mode / blocked storage - just skip the placeholder */ }
+    })();
+  </script>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
