@@ -11,5 +11,10 @@ export default {
   Defs,
   slots: { header: Header, hero: Hero, offers: Offers, divider: Divider, footer: Footer, gallery: Gallery, sticky: Sticky, listing: Listing, side: Side },
   offersTitle: 'Diwali Special Offers',
+  logo: '/logos/witty-prints-diwali-logo-300x117.webp',
+  // While live, the homepage hero freezes on this banner instead of
+  // rotating, and clicking it goes straight to the Diwali collection.
+  heroImage: '/hero pics/Diwali-1536x683.jpg',
+  heroLink: '/categories/diwali',
   badgeFor: (product, festival) => (product && product.festival === festival ? 'DIWALI SPECIAL' : null),
 };

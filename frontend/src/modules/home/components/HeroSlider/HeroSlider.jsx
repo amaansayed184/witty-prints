@@ -4,6 +4,7 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Navigation, Pagination } from 'swiper/modules';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import FestivalDecor from '../../../../festival/FestivalDecor';
+import { useFestival } from '../../../../festival/festivalContext';
 
 import 'swiper/css';
 import 'swiper/css/navigation';
@@ -13,14 +14,22 @@ import 'swiper/css/pagination';
 const bannerImages = [
   { src: "/hero pics/ganesh chaturthi.jpg", link: "/categories/ganesh-chaturthi" },
   { src: "/hero pics/Custpmize-baby-onesie-and-romper-1536x683.jpg" },
-  { src: "/hero pics/Diwali-1536x683.jpg" },
+  { src: "/hero pics/Diwali-1536x683.jpg", link: "/categories/diwali" },
   { src: "/hero pics/Navratri-1536x683.jpg" },
   { src: "/hero pics/Birthday-1536x683.jpg" },
 ];
 
+const HERO_CLASS = "w-full h-[180px] xs:h-[220px] sm:h-[320px] md:h-[420px] lg:h-[614px] overflow-hidden relative bg-zinc-100 select-none group";
+
 export default function HeroSlider() {
   const swiperRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const { festival, pack } = useFestival();
+
+  // While a festival theme is live and it names its own hero banner, the
+  // hero freezes on just that banner instead of rotating - the point of
+  // turning a festival on is to spotlight it, not bury it in the carousel.
+  const festivalHero = festival && pack?.heroImage ? { src: pack.heroImage, link: pack.heroLink } : null;
 
   const handleMouseEnter = () => {
     if (swiperRef.current && swiperRef.current.swiper) {
@@ -34,9 +43,31 @@ export default function HeroSlider() {
     }
   };
 
+  if (festivalHero) {
+    const image = (
+      <img
+        src={festivalHero.src}
+        alt="Witty Prints Banner"
+        className="w-full h-full object-cover object-center select-none"
+        loading="eager"
+        fetchPriority="high"
+      />
+    );
+    return (
+      <div className={HERO_CLASS}>
+        {festivalHero.link ? (
+          <Link to={festivalHero.link} className="block w-full h-full cursor-pointer">
+            {image}
+          </Link>
+        ) : image}
+        <FestivalDecor slot="hero" />
+      </div>
+    );
+  }
+
   return (
-    <div 
-      className="w-full h-[180px] xs:h-[220px] sm:h-[320px] md:h-[420px] lg:h-[614px] overflow-hidden relative bg-zinc-100 select-none group"
+    <div
+      className={HERO_CLASS}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
