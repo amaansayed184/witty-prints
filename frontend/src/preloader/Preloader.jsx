@@ -7,10 +7,19 @@ import {
   fillCircle, fillBokeh, drawBackground, drawLift, drawHalo, drawRays, drawDiya, drawFlood,
 } from './draw';
 import { shouldShowPreloader, SHOWN_KEY } from './shouldShow';
+import apiRequest from '../services/api';
+import { isKnownFestival } from '../festival/registry';
 
 const MIN_MS = 2500; // README: 2.5s minimum
 const MAX_MS = 6000; // README: 6s maximum
 const REDUCED_FADE_MS = 500;
+// A genuinely first-time visitor has no cached festival yet, so the
+// synchronous check can't tell "show" from "skip" - ask the live endpoint
+// directly, but only wait this long: it's the exact visitor "show
+// immediately" matters most for, so a slow/failed check must give up
+// quickly rather than popping the whole overlay in long after the real
+// page has already settled.
+const LIVE_CHECK_TIMEOUT_MS = 700;
 
 function markShown() {
   try { sessionStorage.setItem(SHOWN_KEY, '1'); } catch { /* private mode */ }
@@ -27,7 +36,8 @@ function markShown() {
  * session - Default and every other festival are completely unaffected.
  */
 export default function Preloader() {
-  const [active, setActive] = useState(shouldShowPreloader);
+  const [initialCall] = useState(shouldShowPreloader);
+  const [active, setActive] = useState(initialCall === 'show');
   const canvasRef = useRef(null);
   const barRef = useRef(null);
   const pctRef = useRef(null);
@@ -35,6 +45,28 @@ export default function Preloader() {
   const sceneRef = useRef(null);
   const liveRegionRef = useRef(null);
   const rootRef = useRef(null);
+
+  // A genuinely first-time visitor has no cached festival yet, so the
+  // synchronous check above can only say "unknown" - ask the live endpoint,
+  // racing it against a short timeout. If it answers "diwali" in time, the
+  // preloader activates a little later than a returning visitor's (who gets
+  // it from paint zero), but still well before the homepage's own, heavier
+  // data-loading would otherwise have shown real content.
+  useEffect(() => {
+    if (initialCall !== 'unknown') return undefined;
+    let cancelled = false;
+    Promise.race([
+      apiRequest('/site/festival').then((r) => (isKnownFestival(r?.festival) ? r.festival : null)),
+      new Promise((resolve) => setTimeout(() => resolve(null), LIVE_CHECK_TIMEOUT_MS)),
+    ])
+      .then((festival) => {
+        if (cancelled || festival !== 'diwali') return;
+        try { if (sessionStorage.getItem(SHOWN_KEY)) return; } catch { /* ignore */ }
+        setActive(true);
+      })
+      .catch(() => { /* stay hidden - same as any other "couldn't tell" case */ });
+    return () => { cancelled = true; };
+  }, [initialCall]);
 
   useEffect(() => {
     // index.html's inline script only ever shows #wp-preboot when it made
