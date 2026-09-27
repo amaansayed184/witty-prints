@@ -97,8 +97,11 @@ export function Footer() {
 // `hasSideArt`/`sidePad`) sized a little wider than the images below at every
 // breakpoint, so they sit in genuinely empty space next to the text columns -
 // never over a word of it - at any viewport width, not just on wide screens.
+// Both source images are cropped tight to their own artwork (no transparent
+// margin), so placed flush left-0/right-0 the art itself touches the true
+// edge, not just the invisible edge of the <img> box.
 export function FooterSide() {
-  const common = 'pointer-events-none absolute top-0 aspect-[2/3] w-[50px] sm:w-[64px] md:w-[86px] lg:w-[108px] xl:w-[132px] 2xl:w-[160px] select-none';
+  const common = 'pointer-events-none absolute top-0 aspect-[922/1536] w-[50px] sm:w-[64px] md:w-[86px] lg:w-[108px] xl:w-[132px] 2xl:w-[160px] select-none';
   return (
     <>
       <img aria-hidden="true" alt="" src="/festivals/diwali/footer-lantern-left.webp" className={`${common} left-0`} loading="lazy" />
