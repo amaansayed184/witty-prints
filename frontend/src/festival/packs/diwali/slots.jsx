@@ -104,8 +104,8 @@ export function FooterSide() {
   const common = 'pointer-events-none absolute top-0 aspect-[922/1536] w-[72px] sm:w-[88px] md:w-[86px] lg:w-[108px] xl:w-[132px] 2xl:w-[160px] select-none';
   return (
     <>
-      <img aria-hidden="true" alt="" src="/festivals/diwali/footer-lantern-left.webp" className={`${common} left-0`} loading="lazy" />
-      <img aria-hidden="true" alt="" src="/festivals/diwali/footer-lantern-right.webp" className={`${common} right-0`} loading="lazy" />
+      <img aria-hidden="true" alt="" src="/festivals/diwali/footer-lantern-left-v2.webp" className={`${common} left-0`} loading="lazy" />
+      <img aria-hidden="true" alt="" src="/festivals/diwali/footer-lantern-right-v2.webp" className={`${common} right-0`} loading="lazy" />
     </>
   );
 }
