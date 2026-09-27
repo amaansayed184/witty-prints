@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Palette, Plus, Pencil, Trash2, CheckCircle } from 'lucide-react';
 import { adminAPI } from '../../../services/api';
+import ActiveFestivalPanel from '../components/ActiveFestivalPanel';
 
 export default function ThemesPage() {
   const [themes, setThemes] = useState([]);
@@ -73,6 +74,8 @@ export default function ThemesPage() {
           Create Theme
         </button>
       </div>
+
+      <ActiveFestivalPanel themes={themes} />
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700 flex items-center justify-between">

@@ -7,6 +7,10 @@ const PACKS = {
   diwali: () => import('./packs/diwali'),
 };
 
+// Read by the admin "Active festival" screen, so it can show which festivals
+// actually have decoration built and which would just show the Default look.
+export const KNOWN_FESTIVAL_SLUGS = Object.keys(PACKS);
+
 export function isKnownFestival(slug) {
   return typeof slug === 'string' && Object.prototype.hasOwnProperty.call(PACKS, slug);
 }

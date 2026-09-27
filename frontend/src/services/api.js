@@ -462,6 +462,13 @@ export const adminAPI = {
     method: 'DELETE',
   }),
 
+  // Site-wide festival theme (which festival the storefront wears, and when)
+  getSiteFestival: () => apiRequest('/admin/site/festival'),
+  setSiteFestival: (data) => apiRequest('/admin/site/festival', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+
   // Stats
   getStats: () => apiRequest('/admin/stats'),
 
