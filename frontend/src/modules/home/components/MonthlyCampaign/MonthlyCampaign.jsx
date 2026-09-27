@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { Container } from '../../../shared/components';
 import productService from '../../../../services/product.service';
+import { useFestival } from '../../../../festival/festivalContext';
 
 // Real "9 Days Navratri Outfit Set" products (backend/scripts/pipeline/
 // import-navratri.js), one per category — replaces what used to be 3
@@ -73,6 +74,9 @@ function CampaignCard({ product }) {
 
 export default function MonthlyCampaign() {
   const [products, setProducts] = useState([]);
+  const { pack } = useFestival();
+  const bannerImage = pack?.celebrateImage || '/hero pics/Celebrate-every-month.webp';
+  const bannerAlt = pack?.celebrateImage ? 'Celebrate This Diwali - Customize Now' : 'Celebrate Every Month - Customize Now';
 
   useEffect(() => {
     let cancelled = false;
@@ -113,8 +117,8 @@ export default function MonthlyCampaign() {
           {/* Left Column: Image Banner */}
           <div className="w-full h-[490px] sm:h-[420px] lg:h-full rounded-[20px] overflow-hidden shadow-xs flex">
             <img
-              src="/hero pics/Celebrate-every-month.webp"
-              alt="Celebrate Every Month - Customize Now"
+              src={bannerImage}
+              alt={bannerAlt}
               className="w-full h-full object-cover select-none pointer-events-none"
             />
           </div>

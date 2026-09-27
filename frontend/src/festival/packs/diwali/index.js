@@ -16,5 +16,8 @@ export default {
   // rotating, and clicking it goes straight to the Diwali collection.
   heroImage: '/hero pics/Diwali-1536x683.jpg',
   heroLink: '/categories/diwali',
+  // Replaces the "Celebrate Every Month" banner in the homepage's monthly
+  // campaign section - Default keeps its own image untouched.
+  celebrateImage: '/festivals/diwali/celebrate-this-diwali.webp',
   badgeFor: (product, festival) => (product && product.festival === festival ? 'DIWALI SPECIAL' : null),
 };
