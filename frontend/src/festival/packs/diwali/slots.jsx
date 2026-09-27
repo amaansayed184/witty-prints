@@ -92,6 +92,21 @@ export function Footer() {
   );
 }
 
+// Footer body: the two hand-illustrated lanterns, hanging from the top of
+// each side. Footer.jsx reserves real horizontal room for these (see its
+// `hasSideArt`/`sidePad`) sized a little wider than the images below at every
+// breakpoint, so they sit in genuinely empty space next to the text columns -
+// never over a word of it - at any viewport width, not just on wide screens.
+export function FooterSide() {
+  const common = 'pointer-events-none absolute top-0 aspect-[2/3] w-[50px] sm:w-[64px] md:w-[86px] lg:w-[108px] xl:w-[132px] 2xl:w-[160px] select-none';
+  return (
+    <>
+      <img aria-hidden="true" alt="" src="/festivals/diwali/footer-lantern-left.webp" className={`${common} left-0`} loading="lazy" />
+      <img aria-hidden="true" alt="" src="/festivals/diwali/footer-lantern-right.webp" className={`${common} right-0`} loading="lazy" />
+    </>
+  );
+}
+
 // Product photo: a diya glows in each bottom corner.
 export function Gallery() {
   return (

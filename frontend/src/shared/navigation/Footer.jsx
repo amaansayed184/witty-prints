@@ -2,17 +2,28 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Logo from './Logo';
 import FestivalDecor from '../../festival/FestivalDecor';
+import { useFestival } from '../../festival/festivalContext';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const { pack } = useFestival();
+  // Only a pack that actually supplies side art (Diwali's two lanterns) makes
+  // room for it - reserved space, not a guess at leftover margin, so the art
+  // can never sit over a word of text at any viewport width. Default (no
+  // pack) keeps the plain `px-8` this always had.
+  const hasSideArt = Boolean(pack?.slots?.footerSide);
+  const sidePad = hasSideArt
+    ? 'px-[64px] sm:px-[80px] md:px-[104px] lg:px-[130px] xl:px-[156px] 2xl:px-[188px]'
+    : 'px-8';
 
   return (
     <footer className="font-sans select-none relative" aria-label="Global Footer">
       <FestivalDecor slot="footer" />
 
       {/* ── Section 1: Main footer body (405.6px) ──────────────────────── */}
-      <div className="bg-[#f0ece4] md:h-[405px] flex items-start border-t border-zinc-300/40">
-        <div className="w-full max-w-[1500px] mx-auto px-8 grid grid-cols-1 lg:grid-cols-[2fr_1fr_1.2fr] gap-12 items-start pt-12 pb-12 md:pb-0">
+      <div className="bg-[#f0ece4] md:h-[405px] flex items-start border-t border-zinc-300/40 relative overflow-hidden">
+        <FestivalDecor slot="footerSide" />
+        <div className={`w-full max-w-[1500px] mx-auto grid grid-cols-1 lg:grid-cols-[2fr_1fr_1.2fr] gap-12 items-start pt-12 pb-12 md:pb-0 relative z-10 ${sidePad}`}>
 
           {/* Column 1: Logo + Tagline + Socials */}
           <div className="flex flex-col gap-5 items-center text-center lg:items-start lg:text-left">
