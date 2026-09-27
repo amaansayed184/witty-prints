@@ -13,7 +13,7 @@ export default function Footer() {
   // pack) keeps the plain `px-8` this always had.
   const hasSideArt = Boolean(pack?.slots?.footerSide);
   const sidePad = hasSideArt
-    ? 'px-[64px] sm:px-[80px] md:px-[104px] lg:px-[130px] xl:px-[156px] 2xl:px-[188px]'
+    ? 'px-[88px] sm:px-[104px] md:px-[104px] lg:px-[130px] xl:px-[156px] 2xl:px-[188px]'
     : 'px-8';
 
   return (

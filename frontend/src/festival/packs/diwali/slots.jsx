@@ -101,7 +101,7 @@ export function Footer() {
 // margin), so placed flush left-0/right-0 the art itself touches the true
 // edge, not just the invisible edge of the <img> box.
 export function FooterSide() {
-  const common = 'pointer-events-none absolute top-0 aspect-[922/1536] w-[50px] sm:w-[64px] md:w-[86px] lg:w-[108px] xl:w-[132px] 2xl:w-[160px] select-none';
+  const common = 'pointer-events-none absolute top-0 aspect-[922/1536] w-[72px] sm:w-[88px] md:w-[86px] lg:w-[108px] xl:w-[132px] 2xl:w-[160px] select-none';
   return (
     <>
       <img aria-hidden="true" alt="" src="/festivals/diwali/footer-lantern-left.webp" className={`${common} left-0`} loading="lazy" />
