@@ -23,16 +23,12 @@ export default function CategorySection() {
   const trackRef = useRef(null);
   const transitionTimeoutRef = useRef(null);
 
-  // Responsive items per view
+  // Responsive items per view - only matters for the md+ (tablet/desktop)
+  // arrow-driven carousel below; mobile gets its own plain scrollable row
+  // (see the `md:hidden` block in the JSX) since it never reads this value.
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setVisibleItems(5);
-      } else if (window.innerWidth >= 768) {
-        setVisibleItems(3);
-      } else {
-        setVisibleItems(2);
-      }
+      setVisibleItems(window.innerWidth >= 1024 ? 5 : 3);
     };
     handleResize();
     window.addEventListener('resize', handleResize);
@@ -111,8 +107,19 @@ export default function CategorySection() {
         </h2>
         <FestivalDecor slot="divider" className="-mt-5 mb-0" />
 
-        {/* Carousel Wrapper */}
-        <div className="relative px-7 sm:px-16 max-w-7xl mx-auto">
+        {/* Mobile: a plain, natively swipeable row - the arrow/dot carousel
+            below is driven entirely by a JS transform, with no touch-scroll
+            of its own, so a finger swipe did nothing on a phone. */}
+        <div className="flex gap-3 overflow-x-auto scrollbar-thin snap-x snap-mandatory px-4 pb-1 md:hidden">
+          {categories.map((cat) => (
+            <div key={cat.slug} className="w-[42%] shrink-0 snap-start">
+              <CategoryCard category={cat} />
+            </div>
+          ))}
+        </div>
+
+        {/* Carousel Wrapper (tablet/desktop) */}
+        <div className="hidden md:block relative px-7 sm:px-16 max-w-7xl mx-auto">
           {/* Navigation Arrows */}
           <button
             onClick={prevSlide}
@@ -154,8 +161,8 @@ export default function CategorySection() {
           </div>
         </div>
 
-        {/* Pagination Dots */}
-        <div className="flex justify-center items-center gap-2 mt-4 select-none">
+        {/* Pagination Dots (tablet/desktop carousel only) */}
+        <div className="hidden md:flex justify-center items-center gap-2 mt-4 select-none">
           {categories.map((_, idx) => {
             const activeDotIndex = ((currentIndex % totalItems) + totalItems) % totalItems;
             return (
