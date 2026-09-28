@@ -153,21 +153,20 @@ export function CampaignCorners() {
   );
 }
 
-// Shop By Category: one small diya hanging either side of the heading - a
-// lightweight vector piece (no extra image) since, unlike the footer/panel
-// artwork above, nothing specific was supplied for this spot.
-export function CategorySide() {
-  const diya = (side) => (
-    <svg
-      aria-hidden="true" focusable="false"
-      viewBox="0 0 40 74"
-      className={`pointer-events-none absolute top-0 ${side === 'left' ? 'left-2 sm:left-4' : 'right-2 sm:right-4'} w-7 sm:w-9 lg:w-11`}
-    >
-      <line x1="20" y1="0" x2="20" y2="26" stroke="#D9A21B" strokeWidth="1.3" />
-      <use href="#dw-diya" x="0" y="24" width="40" height="35" />
-    </svg>
+// Shop By Category: a single hanging-diya piece, centred above the heading.
+// An earlier version flanked the heading with a small vector diya on each
+// side, but at wide viewports that put real distance between the diya and
+// the text it was meant to sit next to - looked disconnected rather than
+// decorative. One centred piece, hung from the same hand-illustrated art
+// used on MonthlyCampaign's panel, reads correctly at every width.
+export function CategoryDiya() {
+  return (
+    <img
+      aria-hidden="true" alt="" loading="lazy"
+      src="/festivals/diwali/campaign-diya-left.webp"
+      className="pointer-events-none select-none absolute top-0 left-1/2 -translate-x-1/2 aspect-[340/564] w-9 sm:w-12 lg:w-14"
+    />
   );
-  return <>{diya('left')}{diya('right')}</>;
 }
 
 // Homepage margins on wide screens only (>= 1536px, where there is real
