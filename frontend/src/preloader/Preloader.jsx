@@ -13,6 +13,13 @@ import { isKnownFestival } from '../festival/registry';
 const MIN_MS = 2500; // README: 2.5s minimum
 const MAX_MS = 6000; // README: 6s maximum
 const REDUCED_FADE_MS = 500;
+// The gold flood is fully opaque and (by design) far larger than the
+// viewport by the time the exit's particle timeline finishes - without this,
+// removing the preloader then is an instant hard cut from "solid gold" to
+// "homepage". A short CSS fade on the whole overlay, holding that last frame
+// as a static image while it eases to transparent, turns it into the "light
+// washes over the scene, then reveals the site" the design actually wants.
+const SETTLE_MS = 550;
 // A genuinely first-time visitor has no cached festival yet, so the
 // synchronous check can't tell "show" from "skip" - ask the live endpoint
 // directly, but only wait this long: it's the exact visitor "show
@@ -187,7 +194,6 @@ export default function Preloader() {
       } else if (phase === 'exiting') {
         p = 1;
         e = clamp01((now - exitStart) / EXIT_MS);
-        if (e >= 1) { finish(); return; }
       }
 
       const vals = computeFrame({ t, p, e, w, h });
@@ -223,6 +229,23 @@ export default function Preloader() {
         if (workFrameCount === 20 && workTimeSum / 20 > 12) lite = true;
       }
 
+      if (phase === 'exiting' && e >= 1) {
+        // The exit's particle/flood timeline just finished drawing its last
+        // frame above (full flood, everything else faded out). Stop
+        // animating and hand off to a plain CSS fade of that frame instead
+        // of unmounting immediately - see SETTLE_MS.
+        phase = 'settling';
+        if (rootRef.current) {
+          rootRef.current.style.transition = `opacity ${SETTLE_MS}ms ease`;
+          // Force layout so the transition engages before opacity changes,
+          // rather than possibly being coalesced with the style write above.
+          void rootRef.current.offsetHeight;
+          rootRef.current.style.opacity = '0';
+        }
+        removeTimer = setTimeout(finish, SETTLE_MS + 30);
+        return;
+      }
+
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
@@ -232,6 +255,7 @@ export default function Preloader() {
       window.removeEventListener('load', onLoad);
       document.documentElement.style.overflow = prevOverflow;
       if (rafId) cancelAnimationFrame(rafId);
+      if (removeTimer) clearTimeout(removeTimer);
     };
   }, [active]);
 
