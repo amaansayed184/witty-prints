@@ -167,12 +167,12 @@ export function CategorySide() {
       <img
         aria-hidden="true" alt="" loading="lazy"
         src="/festivals/diwali/campaign-diya-left.webp"
-        className="pointer-events-none select-none absolute -top-1 sm:-top-2 lg:-top-2 left-2 sm:left-3 lg:left-4 z-0 aspect-[340/533] w-11 sm:w-12 lg:w-14"
+        className="pointer-events-none select-none absolute -top-4 sm:-top-6 lg:-top-8 left-2 sm:left-3 lg:left-4 z-0 aspect-[340/533] w-11 sm:w-12 lg:w-14"
       />
       <img
         aria-hidden="true" alt="" loading="lazy"
         src="/festivals/diwali/campaign-diya-right.webp"
-        className="pointer-events-none select-none absolute -top-1 sm:-top-2 lg:-top-2 right-2 sm:right-3 lg:right-4 z-0 aspect-[340/564] w-11 sm:w-12 lg:w-14"
+        className="pointer-events-none select-none absolute -top-4 sm:-top-6 lg:-top-8 right-2 sm:right-3 lg:right-4 z-0 aspect-[340/564] w-11 sm:w-12 lg:w-14"
       />
     </>
   );
