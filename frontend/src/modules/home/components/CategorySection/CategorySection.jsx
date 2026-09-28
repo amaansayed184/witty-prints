@@ -102,10 +102,13 @@ export default function CategorySection() {
   return (
     <section className=" pb-2 bg-white animate-fade-in" aria-label="Shop by Category">
       <Container className="space-y-8" clean>
-        <h2 className="font-sans font-bold text-2xl sm:text-3xl text-zinc-900 text-center leading-tight">
-          Shop By Category
-        </h2>
-        <FestivalDecor slot="divider" className="-mt-5 mb-0" />
+        <div className="relative">
+          <FestivalDecor slot="categorySide" />
+          <h2 className="font-sans font-bold text-2xl sm:text-3xl text-zinc-900 text-center leading-tight">
+            Shop By Category
+          </h2>
+          <FestivalDecor slot="divider" className="-mt-5 mb-0" />
+        </div>
 
         {/* Mobile: a plain, natively swipeable row - the arrow/dot carousel
             below is driven entirely by a JS transform, with no touch-scroll

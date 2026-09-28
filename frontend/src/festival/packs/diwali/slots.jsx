@@ -130,6 +130,46 @@ export function Listing() {
   return <Strip pattern="dw-lights" height={24} className="absolute inset-x-0 top-0 z-10" />;
 }
 
+// MonthlyCampaign's promo panel: the two hand-illustrated diya pairs, hanging
+// from its top corners. Sized short/small enough on mobile to stay clear of
+// the heading text below (measured, not guessed - see MonthlyCampaign.jsx);
+// each image is oriented so its LARGER diya sits at the true outer corner and
+// its smaller one reaches toward the centre, minimising how far into the
+// heading's own space either one extends.
+export function CampaignCorners() {
+  return (
+    <>
+      <img
+        aria-hidden="true" alt="" loading="lazy"
+        src="/festivals/diwali/campaign-diya-left.webp"
+        className="pointer-events-none select-none absolute top-0 left-2 sm:left-3 z-0 aspect-[340/564] w-[46px] sm:w-[64px] lg:w-[80px]"
+      />
+      <img
+        aria-hidden="true" alt="" loading="lazy"
+        src="/festivals/diwali/campaign-diya-right.webp"
+        className="pointer-events-none select-none absolute top-0 right-2 sm:right-3 z-0 aspect-[340/533] w-[46px] sm:w-[64px] lg:w-[80px]"
+      />
+    </>
+  );
+}
+
+// Shop By Category: one small diya hanging either side of the heading - a
+// lightweight vector piece (no extra image) since, unlike the footer/panel
+// artwork above, nothing specific was supplied for this spot.
+export function CategorySide() {
+  const diya = (side) => (
+    <svg
+      aria-hidden="true" focusable="false"
+      viewBox="0 0 40 74"
+      className={`pointer-events-none absolute top-0 ${side === 'left' ? 'left-2 sm:left-4' : 'right-2 sm:right-4'} w-7 sm:w-9 lg:w-11`}
+    >
+      <line x1="20" y1="0" x2="20" y2="26" stroke="#D9A21B" strokeWidth="1.3" />
+      <use href="#dw-diya" x="0" y="24" width="40" height="35" />
+    </svg>
+  );
+  return <>{diya('left')}{diya('right')}</>;
+}
+
 // Homepage margins on wide screens only (>= 1536px, where there is real
 // empty margin). Multiply-blended so it shows on white and sinks into dark bands.
 export function Side() {

@@ -4,6 +4,7 @@ import { Star } from 'lucide-react';
 import { Container } from '../../../shared/components';
 import productService from '../../../../services/product.service';
 import { useFestival } from '../../../../festival/festivalContext';
+import FestivalDecor from '../../../../festival/FestivalDecor';
 
 // Real "9 Days Navratri Outfit Set" products (backend/scripts/pipeline/
 // import-navratri.js), one per category — replaces what used to be 3
@@ -16,14 +17,16 @@ import { useFestival } from '../../../../festival/festivalContext';
 // of invented data.
 const CAMPAIGN_PRODUCT_SLUGS = ['navratri-onesie-2100', 'navratri-romper-2100', 'navratri-tshirt-2100'];
 
-/* Compact campaign card — matches reference WooCommerce mini-card style */
-function CampaignCard({ product }) {
+/* Compact campaign card — matches reference WooCommerce mini-card style.
+   `festive` adds a delicate gold ring for Diwali - the card's own layout and
+   the product data it shows are unchanged either way. */
+function CampaignCard({ product, festive }) {
   const { slug, name, price, salePrice, image, tag, rating } = product;
 
   return (
     <Link
       to={`/product/${slug}`}
-      className="group w-[46%] shrink-0 snap-start lg:w-auto lg:shrink lg:snap-none bg-white rounded-[14px] shadow-[0_1px_6px_rgba(0,0,0,0.07)] hover:shadow-[0_3px_12px_rgba(0,0,0,0.11)] transition-shadow duration-250 flex flex-col overflow-hidden select-none"
+      className={`group w-[46%] shrink-0 snap-start lg:w-auto lg:shrink lg:snap-none bg-white rounded-[14px] shadow-[0_1px_6px_rgba(0,0,0,0.07)] hover:shadow-[0_3px_12px_rgba(0,0,0,0.11)] transition-shadow duration-250 flex flex-col overflow-hidden select-none${festive ? ' ring-1 ring-[#e8c46b]' : ''}`}
     >
       {/* Image */}
       <div className="relative w-full aspect-square bg-[#f4f4f4] flex items-center justify-center overflow-hidden">
@@ -75,6 +78,7 @@ function CampaignCard({ product }) {
 export default function MonthlyCampaign() {
   const [products, setProducts] = useState([]);
   const { pack } = useFestival();
+  const festive = Boolean(pack);
   const bannerImage = pack?.celebrateImage || '/hero pics/Celebrate-every-month.webp';
   const bannerAlt = pack?.celebrateImage ? 'Celebrate This Diwali - Customize Now' : 'Celebrate Every Month - Customize Now';
 
@@ -124,25 +128,36 @@ export default function MonthlyCampaign() {
           </div>
 
           {/* Right Column: Promotional Offer & Product Grid */}
-          <div className="bg-[#FAF6F0] rounded-[22px] px-6 py-7 sm:px-9 sm:py-8 flex flex-col justify-center items-center gap-5 shadow-xs">
+          <div className={`relative overflow-hidden rounded-[22px] px-6 py-7 sm:px-9 sm:py-8 flex flex-col justify-center items-center gap-5 shadow-xs${festive ? ' bg-[#FFF3D6]' : ' bg-[#FAF6F0]'}`}>
+            <FestivalDecor slot="campaignCorners" />
 
             {/* Offer + Heading */}
-            <div className="text-center select-none space-y-2.5">
-              <span className="text-[#5e4da1] font-sans font-semibold text-[13px] sm:text-[14px] uppercase tracking-widest block">
+            <div className="relative text-center select-none space-y-2.5">
+              <span className={`font-sans font-semibold text-[13px] sm:text-[14px] uppercase tracking-widest block${festive ? ' text-[#b3791a]' : ' text-[#5e4da1]'}`}>
                 ₹300 OFF TODAY! SHOP ₹2,399+
               </span>
-              <h2 className="font-sans font-semibold text-[22px] sm:text-[26px] md:text-[28px] text-zinc-900 leading-tight">
-                Personalize your style &amp; save big
-              </h2>
+              {festive ? (
+                <h2
+                  className="font-sans font-bold text-[22px] sm:text-[26px] md:text-[28px] leading-tight bg-clip-text text-transparent"
+                  style={{ backgroundImage: 'linear-gradient(90deg, oklch(0.76 0.17 58), oklch(0.7 0.19 355))' }}
+                >
+                  Personalize your style &amp; save big
+                </h2>
+              ) : (
+                <h2 className="font-sans font-semibold text-[22px] sm:text-[26px] md:text-[28px] text-zinc-900 leading-tight">
+                  Personalize your style &amp; save big
+                </h2>
+              )}
+              <FestivalDecor slot="divider" className="-mt-1 mb-0 !w-[160px] sm:!w-[200px]" />
             </div>
 
             {/* Compact Product Cards Row - a scrollable, ~2-cards-plus-a-peek
                 strip on mobile (bigger cards than the old 3-up grid, which
                 left this whole section looking mostly-empty on phones); a
                 plain 3-column grid again from lg up, unchanged. */}
-            <div className="flex gap-3 overflow-x-auto scrollbar-thin snap-x snap-mandatory pb-1 w-full lg:grid lg:grid-cols-3 lg:gap-2.5 lg:overflow-visible lg:pb-0 lg:snap-none">
+            <div className="relative flex gap-3 overflow-x-auto scrollbar-thin snap-x snap-mandatory pb-1 w-full lg:grid lg:grid-cols-3 lg:gap-2.5 lg:overflow-visible lg:pb-0 lg:snap-none">
               {products.map((prod) => (
-                <CampaignCard key={prod.slug} product={prod} />
+                <CampaignCard key={prod.slug} product={prod} festive={festive} />
               ))}
             </div>
 
