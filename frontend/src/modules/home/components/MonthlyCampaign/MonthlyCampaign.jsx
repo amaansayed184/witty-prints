@@ -23,7 +23,7 @@ function CampaignCard({ product }) {
   return (
     <Link
       to={`/product/${slug}`}
-      className="group bg-white rounded-[14px] shadow-[0_1px_6px_rgba(0,0,0,0.07)] hover:shadow-[0_3px_12px_rgba(0,0,0,0.11)] transition-shadow duration-250 flex flex-col overflow-hidden select-none"
+      className="group w-[46%] shrink-0 snap-start lg:w-auto lg:shrink lg:snap-none bg-white rounded-[14px] shadow-[0_1px_6px_rgba(0,0,0,0.07)] hover:shadow-[0_3px_12px_rgba(0,0,0,0.11)] transition-shadow duration-250 flex flex-col overflow-hidden select-none"
     >
       {/* Image */}
       <div className="relative w-full aspect-square bg-[#f4f4f4] flex items-center justify-center overflow-hidden">
@@ -136,8 +136,11 @@ export default function MonthlyCampaign() {
               </h2>
             </div>
 
-            {/* Compact Product Cards Row */}
-            <div className="grid grid-cols-3 gap-2.5 w-full">
+            {/* Compact Product Cards Row - a scrollable, ~2-cards-plus-a-peek
+                strip on mobile (bigger cards than the old 3-up grid, which
+                left this whole section looking mostly-empty on phones); a
+                plain 3-column grid again from lg up, unchanged. */}
+            <div className="flex gap-3 overflow-x-auto scrollbar-thin snap-x snap-mandatory pb-1 w-full lg:grid lg:grid-cols-3 lg:gap-2.5 lg:overflow-visible lg:pb-0 lg:snap-none">
               {products.map((prod) => (
                 <CampaignCard key={prod.slug} product={prod} />
               ))}
