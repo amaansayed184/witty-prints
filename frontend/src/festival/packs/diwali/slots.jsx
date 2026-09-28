@@ -153,19 +153,26 @@ export function CampaignCorners() {
   );
 }
 
-// Shop By Category: a single hanging-diya piece, centred above the heading.
-// An earlier version flanked the heading with a small vector diya on each
-// side, but at wide viewports that put real distance between the diya and
-// the text it was meant to sit next to - looked disconnected rather than
-// decorative. One centred piece, hung from the same hand-illustrated art
-// used on MonthlyCampaign's panel, reads correctly at every width.
-export function CategoryDiya() {
+// Shop By Category: the same two hand-illustrated diya-pair images used on
+// MonthlyCampaign's panel, hung from the very top of the section itself
+// (mounted at the section level, not inside its padded/space-y'd Container)
+// so their chains touch the hero banner above with no gap - left image on
+// the left edge, right image on the right edge, each already cropped so its
+// larger diya sits at that true outer corner.
+export function CategorySide() {
   return (
-    <img
-      aria-hidden="true" alt="" loading="lazy"
-      src="/festivals/diwali/campaign-diya-left.webp"
-      className="pointer-events-none select-none absolute top-0 left-1/2 -translate-x-1/2 aspect-[340/564] w-9 sm:w-12 lg:w-14"
-    />
+    <>
+      <img
+        aria-hidden="true" alt="" loading="lazy"
+        src="/festivals/diwali/campaign-diya-left.webp"
+        className="pointer-events-none select-none absolute top-0 left-0 z-0 aspect-[340/564] w-11 sm:w-12 lg:w-14"
+      />
+      <img
+        aria-hidden="true" alt="" loading="lazy"
+        src="/festivals/diwali/campaign-diya-right.webp"
+        className="pointer-events-none select-none absolute top-0 right-0 z-0 aspect-[340/533] w-11 sm:w-12 lg:w-14"
+      />
+    </>
   );
 }
 

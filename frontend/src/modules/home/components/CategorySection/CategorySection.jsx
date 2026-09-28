@@ -3,11 +3,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CategoryCard, Container } from '../../../shared/components';
 import productService from '../../../../services/product.service';
 import FestivalDecor from '../../../../festival/FestivalDecor';
-import { useFestival } from '../../../../festival/festivalContext';
 
 export default function CategorySection() {
-  const { pack } = useFestival();
-  const festive = Boolean(pack);
   const [categories, setCategories] = useState([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -103,15 +100,16 @@ export default function CategorySection() {
   if (loaded && categories.length === 0) return null;
 
   return (
-    <section className=" pb-2 bg-white animate-fade-in" aria-label="Shop by Category">
+    <section className="relative pb-2 bg-white animate-fade-in" aria-label="Shop by Category">
+      {/* Mounted at the section level, not inside Container's space-y-8 flow -
+          a sibling there would pick up an unwanted space-y top margin and lose
+          its flush-against-the-banner-above top:0 alignment. */}
+      <FestivalDecor slot="categorySide" />
       <Container className="space-y-8" clean>
-        <div className={`relative${festive ? ' pt-[70px] sm:pt-[92px] lg:pt-[108px]' : ''}`}>
-          <FestivalDecor slot="categoryDiya" />
-          <h2 className="font-sans font-bold text-2xl sm:text-3xl text-zinc-900 text-center leading-tight">
-            Shop By Category
-          </h2>
-          <FestivalDecor slot="divider" className="-mt-5 mb-0" />
-        </div>
+        <h2 className="font-sans font-bold text-2xl sm:text-3xl text-zinc-900 text-center leading-tight">
+          Shop By Category
+        </h2>
+        <FestivalDecor slot="divider" className="-mt-5 mb-0" />
 
         {/* Mobile: a plain, natively swipeable row - the arrow/dot carousel
             below is driven entirely by a JS transform, with no touch-scroll
