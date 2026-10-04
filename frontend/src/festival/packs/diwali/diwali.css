@@ -31,6 +31,24 @@
   border-radius: 0 4px 4px 0;
 }
 
+/* ── Cursor ────────────────────────────────────────────────────────────────
+   A diya; its flame tip is the click point.
+   The plain cursor is set on <html> and inherited; clickable things get the
+   glowing variant. Elements that choose their own cursor (text fields, grab /
+   help / not-allowed, disabled controls) are deliberately left alone. The
+   SVGs are tiny, so Vite inlines them into this stylesheet. */
+html[data-festival='diwali'] {
+  cursor: url('./cursor-diya.svg') 5 5, auto;
+}
+html[data-festival='diwali'] :is(a[href], button, [role='button'], summary, select, label[for], input[type='checkbox'], input[type='radio'], input[type='submit'], input[type='button'], .cursor-pointer):not(:disabled, [aria-disabled='true'], .cursor-not-allowed, .cursor-grab, .cursor-grabbing, .cursor-help) {
+  cursor: url('./cursor-diya-link.svg') 5 5, pointer;
+}
+/* A plain disabled button would otherwise keep the browser's own cursor; ones
+   that ask for not-allowed (Tailwind's disabled:cursor-not-allowed) keep it. */
+html[data-festival='diwali'] :is(button, input[type='submit'], input[type='button']):disabled:not([class*='cursor-not-allowed']) {
+  cursor: url('./cursor-diya.svg') 5 5, auto;
+}
+
 /* Sparkles are the only thing that moves, and only if the visitor allows motion. */
 @media (prefers-reduced-motion: no-preference) {
   .dw-twinkle {

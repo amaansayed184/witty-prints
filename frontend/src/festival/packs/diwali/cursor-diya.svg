@@ -1,0 +1,25 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>
+  <defs>
+    <linearGradient id='gold' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0' stop-color='#F9D46B'/>
+      <stop offset='1' stop-color='#D98E0B'/>
+    </linearGradient>
+    <linearGradient id='flame' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0' stop-color='#FFF3B0'/>
+      <stop offset='1' stop-color='#FF8A00'/>
+    </linearGradient>
+    <radialGradient id='glow'>
+      <stop offset='0' stop-color='#FFE9A8' stop-opacity='.95'/>
+      <stop offset='1' stop-color='#FFB020' stop-opacity='0'/>
+    </radialGradient>
+  </defs>
+  <!-- The Diwali diya, leaning so its flame tip sits at (5, 5): the click point. -->
+  <g transform='translate(5 5) rotate(-30) scale(.42) translate(-32 -3)'>
+    <ellipse cx='32' cy='15' rx='22' ry='15' fill='url(#glow)'/>
+    <path d='M6 30H58C56 44 46 52 32 52C18 52 8 44 6 30Z' fill='url(#gold)' stroke='#fff' stroke-width='5' paint-order='stroke' stroke-linejoin='round'/>
+    <path d='M6 30H58' stroke='#B26F00' stroke-width='2'/>
+    <path d='M14 38Q32 46 50 38' stroke='#FFF1B8' stroke-width='1.5' fill='none' opacity='.7'/>
+    <path d='M32 3C39 12 39 20 32 26C25 20 25 12 32 3Z' fill='url(#flame)' stroke='#fff' stroke-width='3.5' paint-order='stroke' stroke-linejoin='round'/>
+    <path d='M32 12C35 17 35 21 32 24C29 21 29 17 32 12Z' fill='#FFF6C9'/>
+  </g>
+</svg>
