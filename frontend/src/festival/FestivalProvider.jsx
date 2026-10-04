@@ -4,6 +4,15 @@ import { FestivalContext } from './festivalContext';
 import { isKnownFestival, loadPack } from './registry';
 import { clearPreview, readCached, readPreview, writeCached } from './resolve';
 
+// Tints the mobile browser chrome (address bar) to match the festival; passing
+// nothing restores whatever index.html shipped with.
+function setThemeColor(color) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  if (meta.dataset.defaultColor === undefined) meta.dataset.defaultColor = meta.getAttribute('content') || '';
+  meta.setAttribute('content', color || meta.dataset.defaultColor);
+}
+
 /**
  * Works out which festival theme to wear and loads its pack.
  *
@@ -36,6 +45,7 @@ export default function FestivalProvider({ children }) {
     if (!festival) {
       setPack(null);
       document.documentElement.removeAttribute('data-festival');
+      setThemeColor(null);
       return undefined;
     }
     let cancelled = false;
@@ -46,6 +56,7 @@ export default function FestivalProvider({ children }) {
         // Set only once the pack is loaded, so theme CSS never applies
         // without its decoration.
         document.documentElement.setAttribute('data-festival', festival);
+        setThemeColor(loaded.themeColor);
       })
       .catch(() => { if (!cancelled) setPack(null); });
     return () => { cancelled = true; };

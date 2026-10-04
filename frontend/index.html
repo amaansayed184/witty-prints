@@ -30,34 +30,43 @@
 </head>
 
 <body>
-  <!-- Diwali preloader, critical-path placeholder: the exact same background
-       gradient the real (canvas-driven) preloader opens with, shown instantly
-       on first paint - before React/JS has had a chance to mount - so there's
-       no flash of blank page or the plain site behind it. Hidden by default;
-       the inline script below reveals it only when Diwali is the visitor's
-       cached/previewed festival and it hasn't already played this session
-       (same check src/preloader/shouldShow.js makes, kept in sync by hand -
-       Default visitors never see or pay for any of this). Preloader.jsx
-       removes this node the instant its own canvas is ready to paint. -->
-  <div id="wp-preboot" style="display:none;position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 40%, #65171f 0%, #31000a 48%, #110103 100%);"></div>
+  <!-- Festival preloader, critical-path placeholder: the exact same background
+       the real (canvas-driven) preloader opens with, shown instantly on first
+       paint - before React/JS has had a chance to mount - so there's no flash
+       of blank page or the plain site behind it. Hidden by default; the inline
+       script below reveals it only when a festival that has a preloader
+       (diwali, dussehra) is the visitor's cached/previewed festival and it
+       hasn't already played this session (same check src/preloader/
+       shouldShow.js makes, kept in sync by hand - Default visitors never see
+       or pay for any of this). Each festival gets its own opening background.
+       The preloader removes this node the instant its own canvas is ready to
+       paint. -->
+  <div id="wp-preboot" style="display:none;position:fixed;inset:0;z-index:2147483647;"></div>
   <script>
     (function () {
       try {
         if (sessionStorage.getItem('wp_preloader_shown_v1')) return;
+        var BACKGROUNDS = {
+          diwali: 'radial-gradient(ellipse at 50% 40%, #65171f 0%, #31000a 48%, #110103 100%)',
+          dussehra: 'linear-gradient(180deg,#2a2651 0%,#652b63 42%,#c35c3d 66%,#dd9c53 78%,#dd9c53 100%)'
+        };
+        var known = function (s) { return typeof s === 'string' && Object.prototype.hasOwnProperty.call(BACKGROUNDS, s); };
         var q = new URLSearchParams(location.search).get('festival');
         if (q === 'off' || q === 'exit') return;
-        var show = q === 'diwali';
-        if (!show) {
+        var festival = known(q) ? q : null;
+        if (!festival) {
           var preview = sessionStorage.getItem('wp_festival_preview');
           if (preview === 'off') return;
-          show = preview === 'diwali';
+          festival = known(preview) ? preview : null;
         }
-        if (!show) {
+        if (!festival) {
           var cached = JSON.parse(localStorage.getItem('wp_festival_v1') || 'null');
-          show = !!(cached && cached.festival === 'diwali' && Date.now() - cached.at < 86400000);
+          if (cached && known(cached.festival) && Date.now() - cached.at < 86400000) festival = cached.festival;
         }
-        if (!show) return;
-        document.getElementById('wp-preboot').style.display = 'block';
+        if (!festival) return;
+        var el = document.getElementById('wp-preboot');
+        el.style.background = BACKGROUNDS[festival];
+        el.style.display = 'block';
         var link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = 'https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap';

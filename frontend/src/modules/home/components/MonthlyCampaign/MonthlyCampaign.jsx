@@ -18,15 +18,16 @@ import FestivalDecor from '../../../../festival/FestivalDecor';
 const CAMPAIGN_PRODUCT_SLUGS = ['navratri-onesie-2100', 'navratri-romper-2100', 'navratri-tshirt-2100'];
 
 /* Compact campaign card — matches reference WooCommerce mini-card style.
-   `festive` adds a delicate gold ring for Diwali - the card's own layout and
-   the product data it shows are unchanged either way. */
+   `festive` adds a delicate ring in the active festival's colour (from the
+   panel's --fest-ring) - the card's own layout and the product data it shows
+   are unchanged either way. */
 function CampaignCard({ product, festive }) {
   const { slug, name, price, salePrice, image, tag, rating } = product;
 
   return (
     <Link
       to={`/product/${slug}`}
-      className={`group w-[46%] shrink-0 snap-start lg:w-auto lg:shrink lg:snap-none bg-white rounded-[14px] shadow-[0_1px_6px_rgba(0,0,0,0.07)] hover:shadow-[0_3px_12px_rgba(0,0,0,0.11)] transition-shadow duration-250 flex flex-col overflow-hidden select-none${festive ? ' ring-1 ring-[#e8c46b]' : ''}`}
+      className={`group w-[46%] shrink-0 snap-start lg:w-auto lg:shrink lg:snap-none bg-white rounded-[14px] shadow-[0_1px_6px_rgba(0,0,0,0.07)] hover:shadow-[0_3px_12px_rgba(0,0,0,0.11)] transition-shadow duration-250 flex flex-col overflow-hidden select-none${festive ? ' ring-1 ring-[color:var(--fest-ring)]' : ''}`}
     >
       {/* Image */}
       <div className="relative w-full aspect-square bg-[#f4f4f4] flex items-center justify-center overflow-hidden">
@@ -78,9 +79,15 @@ function CampaignCard({ product, festive }) {
 export default function MonthlyCampaign() {
   const [products, setProducts] = useState([]);
   const { pack } = useFestival();
-  const festive = Boolean(pack);
+  // A pack opts in to restyling this panel by supplying `campaign` colours
+  // ({ panel, ring, eyebrow, heading }); without them the panel keeps its
+  // Default look even if the pack still contributes decoration slots.
+  const camp = pack?.campaign || null;
+  const festive = Boolean(camp);
   const bannerImage = pack?.celebrateImage || '/hero pics/Celebrate-every-month.webp';
-  const bannerAlt = pack?.celebrateImage ? 'Celebrate This Diwali - Customize Now' : 'Celebrate Every Month - Customize Now';
+  const bannerAlt = pack?.celebrateImage
+    ? (pack.celebrateAlt || 'Celebrate This Festival - Customize Now')
+    : 'Celebrate Every Month - Customize Now';
 
   useEffect(() => {
     let cancelled = false;
@@ -128,18 +135,21 @@ export default function MonthlyCampaign() {
           </div>
 
           {/* Right Column: Promotional Offer & Product Grid */}
-          <div className={`relative overflow-hidden rounded-[22px] px-6 py-7 sm:px-9 sm:py-8 flex flex-col justify-center items-center gap-5 shadow-xs${festive ? ' bg-[#FFF3D6]' : ' bg-[#FAF6F0]'}`}>
+          <div
+            className={`relative overflow-hidden rounded-[22px] px-6 py-7 sm:px-9 sm:py-8 flex flex-col justify-center items-center gap-5 shadow-xs${festive ? ' bg-[color:var(--fest-panel)]' : ' bg-[#FAF6F0]'}`}
+            style={festive ? { '--fest-panel': camp.panel, '--fest-ring': camp.ring, '--fest-eyebrow': camp.eyebrow } : undefined}
+          >
             <FestivalDecor slot="campaignCorners" />
 
             {/* Offer + Heading */}
             <div className="relative text-center select-none space-y-2.5">
-              <span className={`font-sans font-semibold text-[13px] sm:text-[14px] uppercase tracking-widest block${festive ? ' text-[#b3791a]' : ' text-[#5e4da1]'}`}>
+              <span className={`font-sans font-semibold text-[13px] sm:text-[14px] uppercase tracking-widest block${festive ? ' text-[color:var(--fest-eyebrow)]' : ' text-[#5e4da1]'}`}>
                 ₹300 OFF TODAY! SHOP ₹2,399+
               </span>
               {festive ? (
                 <h2
                   className="font-sans font-bold text-[22px] sm:text-[26px] md:text-[28px] leading-tight bg-clip-text text-transparent"
-                  style={{ backgroundImage: 'linear-gradient(90deg, oklch(0.76 0.17 58), oklch(0.7 0.19 355))' }}
+                  style={{ backgroundImage: camp.heading }}
                 >
                   Personalize your style &amp; save big
                 </h2>

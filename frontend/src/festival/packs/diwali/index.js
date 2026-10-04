@@ -22,5 +22,13 @@ export default {
   // Replaces the "Celebrate Every Month" banner in the homepage's monthly
   // campaign section - Default keeps its own image untouched.
   celebrateImage: '/festivals/diwali/celebrate-this-diwali.webp',
+  celebrateAlt: 'Celebrate This Diwali - Customize Now',
+  // Colours for that section's right-hand promo panel (see MonthlyCampaign).
+  campaign: {
+    panel: '#FFF3D6',
+    ring: '#e8c46b',
+    eyebrow: '#b3791a',
+    heading: 'linear-gradient(90deg, oklch(0.76 0.17 58), oklch(0.7 0.19 355))',
+  },
   badgeFor: (product, festival) => (product && product.festival === festival ? 'DIWALI SPECIAL' : null),
 };

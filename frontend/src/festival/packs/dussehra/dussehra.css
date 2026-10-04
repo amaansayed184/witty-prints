@@ -1,0 +1,125 @@
+/* Dussehra pack - only loaded with the pack's chunk. Everything is scoped to
+   the data attribute the provider sets on <html> once the pack has loaded, so
+   it can never leak onto the Default look or another festival.
+
+   This stylesheet is unlayered, so it beats Tailwind's @layer utilities/theme
+   regardless of selector specificity - no !important needed. */
+
+/* ── Site-wide palette: purple -> kumkum maroon / brick / saffron ─────────────
+   The app's brand colour is a Tailwind @theme ramp, so remapping the ramp
+   re-skins every `*-brand-*` utility at once (top bar, headings, links,
+   prices, tints...). Each step keeps the same perceptual lightness (OKLCH L)
+   as the purple it replaces, so text/background contrast is unchanged. */
+html[data-festival='dussehra'] {
+  --color-brand-50: #faf4ec;
+  --color-brand-100: #f5e8d9;
+  --color-brand-200: #eaceb1;
+  --color-brand-300: #dba575;
+  --color-brand-400: #c46e34;
+  --color-brand-500: #b2440b;
+  --color-brand-600: #9d2800;
+  --color-brand-700: #811406;
+  --color-brand-800: #5d0f0c;
+  --color-brand-900: #370807;
+  --color-brand-950: #210504;
+}
+
+/* Purples that were written as literal hex in class names (buttons, links,
+   focus rings, the offers band...). Same luminance-matched mapping:
+     #5b3d8e -> #8f2713   #4a3075 -> #761d0c   (primary / its hover)
+     #5e4da1 -> #9e3521   #4d3d91 -> #8c210b   (secondary / its hover)
+   Tailwind compiles each to one plain class, so each is one plain override. */
+html[data-festival='dussehra'] .bg-\[\#5b3d8e\] { background-color: #8f2713; }
+html[data-festival='dussehra'] .text-\[\#5b3d8e\] { color: #8f2713; }
+html[data-festival='dussehra'] .border-\[\#5b3d8e\] { border-color: #8f2713; }
+html[data-festival='dussehra'] .accent-\[\#5b3d8e\] { accent-color: #8f2713; }
+html[data-festival='dussehra'] .hover\:bg-\[\#5b3d8e\]:hover { background-color: #8f2713; }
+html[data-festival='dussehra'] .hover\:text-\[\#5b3d8e\]:hover { color: #8f2713; }
+html[data-festival='dussehra'] .group:hover .group-hover\:text-\[\#5b3d8e\] { color: #8f2713; }
+html[data-festival='dussehra'] .focus\:border-\[\#5b3d8e\]:focus { border-color: #8f2713; }
+html[data-festival='dussehra'] .focus\:ring-\[\#5b3d8e\]:focus { --tw-ring-color: #8f2713; }
+html[data-festival='dussehra'] .hover\:bg-\[\#4a3075\]:hover { background-color: #761d0c; }
+
+html[data-festival='dussehra'] .bg-\[\#5e4da1\] { background-color: #9e3521; }
+html[data-festival='dussehra'] .text-\[\#5e4da1\] { color: #9e3521; }
+html[data-festival='dussehra'] .border-\[\#5e4da1\] { border-color: #9e3521; }
+html[data-festival='dussehra'] .hover\:text-\[\#5e4da1\]:hover { color: #9e3521; }
+html[data-festival='dussehra'] .hover\:border-\[\#5e4da1\]:hover { border-color: #9e3521; }
+html[data-festival='dussehra'] .hover\:bg-\[\#5e4da1\]\/5:hover { background-color: rgba(158, 53, 33, 0.05); }
+html[data-festival='dussehra'] .focus\:border-\[\#5e4da1\]:focus { border-color: #9e3521; }
+html[data-festival='dussehra'] .focus\:ring-\[\#5e4da1\]:focus { --tw-ring-color: #9e3521; }
+html[data-festival='dussehra'] .ring-\[\#5e4da1\]\/30 { --tw-ring-color: rgba(158, 53, 33, 0.3); }
+html[data-festival='dussehra'] .shadow-\[\#5e4da1\]\/15 { --tw-shadow-color: rgba(158, 53, 33, 0.15); }
+html[data-festival='dussehra'] .shadow-\[\#5e4da1\]\/20 { --tw-shadow-color: rgba(158, 53, 33, 0.2); }
+html[data-festival='dussehra'] .hover\:bg-\[\#4d3d91\]:hover { background-color: #8c210b; }
+
+/* Offers band + listing-page offer banners (gradients). */
+html[data-festival='dussehra'] .from-\[\#4d3a91\] { --tw-gradient-from: #8c1c04; }
+html[data-festival='dussehra'] .to-\[\#4d3a91\] { --tw-gradient-to: #8c1c04; }
+html[data-festival='dussehra'] .via-\[\#5e4da1\] { --tw-gradient-via: #9e3521; }
+html[data-festival='dussehra'] .from-\[\#3d2d8c\] { --tw-gradient-from: #7b1300; }
+html[data-festival='dussehra'] .to-\[\#7c6bc7\] { --tw-gradient-to: #c5533d; }
+
+/* Pale lavender tints -> pale cream, and two stray violets. */
+html[data-festival='dussehra'] .bg-\[\#f3eefc\] { background-color: #fbeedd; }
+html[data-festival='dussehra'] .bg-\[\#fdfcff\] { background-color: #fffaf3; }
+html[data-festival='dussehra'] .bg-\[\#f0e8f8\] { background-color: #f7e6d0; }
+html[data-festival='dussehra'] .bg-\[\#f0eef6\] { background-color: #f8ecdc; }
+html[data-festival='dussehra'] .text-\[\#9b30b6\] { color: #9e3521; }
+html[data-festival='dussehra'] .text-\[\#c084fc\] { color: #c5533d; }
+
+/* ── Festival components ─────────────────────────────────────────────────── */
+
+/* Highlight for the active festival's tile in "Shop By Theme". */
+html[data-festival='dussehra'] .fest-theme-active {
+  background: linear-gradient(135deg, #fbe5a9, #f5be6b);
+  border-color: #ad3202;
+}
+html[data-festival='dussehra'] .fest-theme-active span {
+  color: #511909;
+  font-weight: 800;
+}
+
+/* Ribbon on festival products ("DUSSEHRA SPECIAL"). */
+html[data-festival='dussehra'] .fest-badge {
+  display: inline-block;
+  background: linear-gradient(90deg, #f5be6b, #ee9627);
+  color: #511909;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  line-height: 1;
+  padding: 4px 9px;
+  border-radius: 4px;
+}
+html[data-festival='dussehra'] .fest-badge-corner {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  z-index: 10;
+  border-radius: 0 4px 4px 0;
+}
+
+/* The hanging garlands sway a hair, and the sparkles twinkle - the only things
+   that move, and only if the visitor allows motion. */
+.ds-sway { transform-origin: 50% 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ds-sway {
+    animation: ds-sway 5.6s ease-in-out infinite;
+  }
+  .ds-sway ~ .ds-sway { animation-delay: -2.8s; }
+  @keyframes ds-sway {
+    0%, 100% { transform: rotate(-1.2deg); }
+    50% { transform: rotate(1.2deg); }
+  }
+  .ds-twinkle {
+    animation: ds-twinkle 2.6s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .ds-twinkle-b { animation-delay: 1.3s; }
+  @keyframes ds-twinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.7); }
+  }
+}
