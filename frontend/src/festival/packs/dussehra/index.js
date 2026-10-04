@@ -24,9 +24,9 @@ export default {
   heroImage: '/hero pics/Dussehra-1882x836.webp',
   heroLink: '/categories/dussehra',
   // Replaces the "Celebrate Every Month" banner in the homepage's monthly
-  // campaign section - Default keeps its own image untouched. (A portrait
-  // crop of the hero banner; swap the file to change it.)
-  celebrateImage: '/festivals/dussehra/celebrate-this-dussehra.webp',
+  // campaign section - Default keeps its own image untouched. (Rename the file
+  // when replacing it: browsers cache images by URL for up to 30 days.)
+  celebrateImage: '/festivals/dussehra/celebrate-this-dussehra-v2.webp',
   celebrateAlt: 'Celebrate This Dussehra - Customize Now',
   // Colours for that section's right-hand promo panel (see MonthlyCampaign).
   campaign: {
