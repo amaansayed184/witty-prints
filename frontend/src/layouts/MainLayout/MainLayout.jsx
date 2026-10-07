@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import OfflineBanner from '../../pwa/OfflineBanner';
 import InstallPrompt from '../../pwa/InstallPrompt';
+import useScrollTriggers from '../../modules/shared/hooks/useScrollTriggers';
 import { TopBar, Navbar, Footer, Breadcrumb, SearchDrawer, CartDrawer, MobileMenu, LoginDrawer } from '../../shared/navigation';
 
 // Routes that render full-bleed (edge-to-edge) page content
@@ -15,14 +16,21 @@ function isAccount(pathname) {
   return ACCOUNT_PATTERNS.some((re) => re.test(pathname));
 }
 
+// Money / sign-in flows stay still: no scroll-in animation there.
+const NO_SCROLL_ANIM = [/^\/checkout/, /^\/order-success/, /^\/auth/];
+
 export default function MainLayout() {
   const location = useLocation();
   const isHome = location.pathname === '/';
   const isListingPg = isListing(location.pathname);
   const isAccountPg = isAccount(location.pathname);
+  const layoutRef = useRef(null);
+
+  // Headings, cards and columns slide up and fade in as they scroll into view, site-wide.
+  useScrollTriggers(layoutRef, { enabled: !NO_SCROLL_ANIM.some((re) => re.test(location.pathname)) });
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div ref={layoutRef} className="min-h-screen flex flex-col bg-white">
       {/* Skip to content — accessibility */}
       <a href="#main-content" className="skip-link">Skip to content</a>
 

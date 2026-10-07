@@ -14,21 +14,25 @@ const ANIM_MS = 600;      // keep in step with scrollTrigger.css
  *  - the direct children of each top-level grid, staggered by their column
  *  - whole carousels (.swiper) as one block - slides are never animated
  *
- * `skipFirst` leaves the first child of the root alone (a hero that is already
- * on screen at load). Each element animates once, then every trace of the
- * effect is removed, so hover styles etc. behave as normal afterwards.
- * Skipped entirely for reduced motion.
+ * Only <main> and <footer> inside the root are touched, and never anything in
+ * the header/nav, a form, a dialog, something pinned to the screen (.fixed), or
+ * a block tagged `data-no-scroll-anim` (e.g. the hero, already on screen at
+ * load). Each element animates once, then every trace of the effect is removed,
+ * so hover styles etc. behave as normal afterwards. `enabled: false` (checkout,
+ * login...) and reduced motion switch it off entirely.
  */
-export default function useScrollTriggers(rootRef, { skipFirst = false } = {}) {
+// Never animate inside these.
+const EXCLUDE = 'header, nav, form, dialog, [role="dialog"], [aria-modal="true"], .fixed, [data-no-scroll-anim], .swiper-slide';
+
+export default function useScrollTriggers(rootRef, { enabled = true } = {}) {
   useLayoutEffect(() => {
     const root = rootRef.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!root || reduced || !('IntersectionObserver' in window)) return undefined;
+    if (!root || !enabled || reduced || !('IntersectionObserver' in window)) return undefined;
 
     const seen = new WeakSet();
     const timers = new Set();
-    const hero = skipFirst ? root.firstElementChild : null;
-    const inHero = (el) => Boolean(hero && hero.contains(el));
+    const skip = (el) => Boolean(el.closest(EXCLUDE));
     const inCarousel = (el) => Boolean(el.closest('.swiper'));
 
     const clean = (el) => {
@@ -60,29 +64,35 @@ export default function useScrollTriggers(rootRef, { skipFirst = false } = {}) {
     };
 
     const scan = () => {
-      root.querySelectorAll('h2').forEach((h) => {
-        if (inHero(h) || inCarousel(h)) return;
-        mark(h);
-        const sub = h.nextElementSibling;
-        if (sub && sub.tagName === 'P') mark(sub, 1);
-      });
-      root.querySelectorAll('.swiper').forEach((sw) => {
-        if (!inHero(sw) && !inCarousel(sw.parentElement)) mark(sw, 1);
-      });
-      root.querySelectorAll('.grid').forEach((g) => {
-        if (inHero(g) || inCarousel(g) || g.parentElement.closest('.grid')) return;
-        const cols = Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').length);
-        [...g.children]
-          .filter((c) => !c.hasAttribute('aria-hidden') && getComputedStyle(c).position !== 'absolute')
-          .forEach((c, i) => mark(c, (i % cols) + 1));
+      root.querySelectorAll('main, footer').forEach((scope) => {
+        scope.querySelectorAll('h2').forEach((h) => {
+          if (seen.has(h) || skip(h) || inCarousel(h)) return;
+          mark(h);
+          const sub = h.nextElementSibling;
+          if (sub && sub.tagName === 'P' && !seen.has(sub)) mark(sub, 1);
+        });
+        scope.querySelectorAll('.swiper').forEach((sw) => {
+          if (!seen.has(sw) && !skip(sw) && !inCarousel(sw.parentElement)) mark(sw, 1);
+        });
+        scope.querySelectorAll('.grid').forEach((g) => {
+          if (skip(g) || inCarousel(g) || g.parentElement.closest('.grid')) return;
+          let cols = 0;
+          [...g.children].forEach((c, i) => {
+            if (seen.has(c) || c.hasAttribute('aria-hidden')) return;
+            if (!cols) cols = Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').length);
+            if (getComputedStyle(c).position === 'absolute') return;
+            mark(c, (i % cols) + 1);
+          });
+        });
       });
     };
 
     scan();
     // Cards and sections that arrive after the first render.
     let raf = 0;
-    const mo = new MutationObserver(() => {
-      if (raf) return;
+    const mo = new MutationObserver((records) => {
+      // Ignore churn outside the page itself (drawers opening, toasts...).
+      if (raf || !records.some((r) => r.target.closest?.('main, footer'))) return;
       raf = requestAnimationFrame(() => { raf = 0; scan(); });
     });
     mo.observe(root, { childList: true, subtree: true });
@@ -94,5 +104,5 @@ export default function useScrollTriggers(rootRef, { skipFirst = false } = {}) {
       timers.forEach(clearTimeout);
       root.querySelectorAll('.scroll-trigger').forEach(clean);
     };
-  }, [rootRef, skipFirst]);
+  }, [rootRef, enabled]);
 }

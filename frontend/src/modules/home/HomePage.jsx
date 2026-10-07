@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import HeroSlider from './components/HeroSlider/HeroSlider';
 import CategorySection from './components/CategorySection/CategorySection';
 import ThemeSection from './components/ThemeSection/ThemeSection';
@@ -12,20 +12,13 @@ import Testimonials from './components/Testimonials/Testimonials';
 import ContactFAQ from './components/ContactFAQ/ContactFAQ';
 import WhatsAppButton from './components/WhatsAppButton/WhatsAppButton';
 import FestivalDecor from '../../festival/FestivalDecor';
-import useScrollTriggers from '../shared/hooks/useScrollTriggers';
 
 export default function HomePage() {
-  const rootRef = useRef(null);
-
-  // Headings, cards and columns slide up and fade in as they scroll into view
-  // (the hero is already on screen at load, so it is left alone).
-  useScrollTriggers(rootRef, { skipFirst: true });
-
   return (
-    <div ref={rootRef} className="space-y-12 pb-12 relative">
+    <div className="space-y-12 pb-12 relative">
       
-      {/* 1. Hero Spotlight Banner */}
-      <div>
+      {/* 1. Hero Spotlight Banner - already on screen at load, so no scroll-in animation */}
+      <div data-no-scroll-anim>
         <HeroSlider />
       </div>
 
