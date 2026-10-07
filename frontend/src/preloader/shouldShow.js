@@ -16,6 +16,18 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const PRELOADER_FESTIVALS = ['diwali', 'dussehra'];
 export const hasPreloader = (slug) => PRELOADER_FESTIVALS.includes(slug);
 
+// `?preloader=a` previews the calm "brand and glow" preloader instead of the
+// festival's illustrated scene. It's a preview link: it also ignores the
+// once-per-session rule so the same link can be opened again and again.
+// (index.html carries a hand-kept copy of this check.)
+export function previewVariant() {
+  try {
+    return new URLSearchParams(window.location.search).get('preloader') === 'a' ? 'a' : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * call 'show'    - definite yes, from a preview override or a fresh cached value
  *                  (`festival` says which preloader).
@@ -29,7 +41,7 @@ export const hasPreloader = (slug) => PRELOADER_FESTIVALS.includes(slug);
  */
 export function preloaderDecision() {
   try {
-    if (sessionStorage.getItem(SHOWN_KEY)) return { call: 'skip', festival: null };
+    if (sessionStorage.getItem(SHOWN_KEY) && !previewVariant()) return { call: 'skip', festival: null };
 
     const q = new URLSearchParams(window.location.search).get('festival');
     if (q === 'off' || q === 'exit') return { call: 'skip', festival: null };

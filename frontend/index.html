@@ -45,7 +45,9 @@
   <script>
     (function () {
       try {
-        if (sessionStorage.getItem('wp_preloader_shown_v1')) return;
+        // ?preloader=a is a preview link: it ignores once-per-session (see shouldShow.js).
+        var brand = new URLSearchParams(location.search).get('preloader') === 'a';
+        if (sessionStorage.getItem('wp_preloader_shown_v1') && !brand) return;
         var BACKGROUNDS = {
           diwali: 'radial-gradient(ellipse at 50% 40%, #65171f 0%, #31000a 48%, #110103 100%)',
           dussehra: 'linear-gradient(180deg,#2a2651 0%,#652b63 42%,#c35c3d 66%,#dd9c53 78%,#dd9c53 100%)'
@@ -65,7 +67,8 @@
         }
         if (!festival) return;
         var el = document.getElementById('wp-preboot');
-        el.style.background = BACKGROUNDS[festival];
+        // Same gradient as .wpb-root in preloader/BrandPreloader.css.
+        el.style.background = brand ? 'radial-gradient(ellipse at 50% 42%, #fff1d6 0%, #fff8ec 55%, #fffbf4 100%)' : BACKGROUNDS[festival];
         el.style.display = 'block';
         var link = document.createElement('link');
         link.rel = 'stylesheet';

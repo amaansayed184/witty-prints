@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { preloaderDecision, hasPreloader, SHOWN_KEY } from './shouldShow';
+import { preloaderDecision, hasPreloader, previewVariant, SHOWN_KEY } from './shouldShow';
 import DiwaliPreloader from './DiwaliPreloader';
 import apiRequest from '../services/api';
 
@@ -7,6 +7,8 @@ import apiRequest from '../services/api';
 // see it pays for it. (Diwali's is small and ships in the main bundle so its
 // first frame never waits on a network round trip.)
 const DussehraPreloader = lazy(() => import('./DussehraPreloader'));
+// The calm brand-first alternative (`?preloader=a`) is its own chunk too.
+const BrandPreloader = lazy(() => import('./BrandPreloader'));
 
 // A purely decorative overlay must never be able to take the site down: if its
 // chunk fails to load (offline, stale deploy) or it throws while drawing, drop
@@ -37,6 +39,7 @@ const LIVE_CHECK_TIMEOUT_MS = 700;
 export default function Preloader() {
   const [decision] = useState(preloaderDecision);
   const [festival, setFestival] = useState(decision.call === 'show' ? decision.festival : null);
+  const [variant] = useState(previewVariant);
 
   // First-time visitor: "unknown" until the live endpoint answers. If it names
   // a festival with a preloader in time, activate a little later than a
@@ -51,12 +54,12 @@ export default function Preloader() {
     ])
       .then((live) => {
         if (cancelled || !live) return;
-        try { if (sessionStorage.getItem(SHOWN_KEY)) return; } catch { /* ignore */ }
+        try { if (sessionStorage.getItem(SHOWN_KEY) && !variant) return; } catch { /* ignore */ }
         setFestival(live);
       })
       .catch(() => { /* stay hidden - same as any other "couldn't tell" case */ });
     return () => { cancelled = true; };
-  }, [decision.call]);
+  }, [decision.call, variant]);
 
   // index.html's inline script only ever shows #wp-preboot when it made the
   // same "festival with a preloader, not yet played" call this component just
@@ -69,6 +72,15 @@ export default function Preloader() {
 
   const done = useCallback(() => setFestival(null), []);
 
+  if (festival && variant === 'a') {
+    return (
+      <PreloaderBoundary onFail={done}>
+        <Suspense fallback={null}>
+          <BrandPreloader festival={festival} onDone={done} />
+        </Suspense>
+      </PreloaderBoundary>
+    );
+  }
   if (festival === 'diwali') return <DiwaliPreloader onDone={done} />;
   if (festival === 'dussehra') {
     return (
