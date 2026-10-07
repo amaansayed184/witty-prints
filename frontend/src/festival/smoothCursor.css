@@ -1,0 +1,60 @@
+/* Smooth festival cursor (see SmoothCursor.jsx). Two fixed layers that never
+   take pointer events: the cursor artwork, and a soft glow that trails it.
+   Position is moved with transform only. The native cursor is hidden only once
+   the smooth one is actually showing (html.sc-active). */
+.sc-halo,
+.sc-pos {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  will-change: transform;
+}
+.sc-halo.is-on,
+.sc-pos.is-on { opacity: 1; }
+.sc-halo.is-text,
+.sc-pos.is-text { opacity: 0; }
+
+.sc-halo-body {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--sc-glow) 0%, transparent 68%);
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sc-halo.is-link .sc-halo-body { transform: scale(1.7); }
+.sc-halo.is-down .sc-halo-body { transform: scale(0.8); }
+
+.sc-body {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;   /* the click point, so scaling never moves it */
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sc-pos.is-link .sc-body { transform: scale(1.12); }
+.sc-pos.is-down .sc-body { transform: scale(0.88); }
+.sc-img {
+  position: absolute;
+  display: block;
+  width: 32px;
+  height: 32px;
+  max-width: none;
+  transition: opacity 0.12s ease;
+}
+.sc-img--link { opacity: 0; }
+.sc-pos.is-link .sc-img--link { opacity: 1; }
+.sc-pos.is-link .sc-img--normal { opacity: 0; }
+
+/* While active, the real cursor is hidden everywhere except over text fields
+   (the I-beam is the right cursor there, and the layers hide themselves). */
+html.sc-active,
+html.sc-active * { cursor: none !important; }
+html.sc-active :is(input:not([type='checkbox'], [type='radio'], [type='button'], [type='submit'], [type='range'], [type='file'], [type='color']), textarea, [contenteditable='true']) {
+  cursor: text !important;
+}

@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import OfflineBanner from '../../pwa/OfflineBanner';
 import InstallPrompt from '../../pwa/InstallPrompt';
 import useScrollTriggers from '../../modules/shared/hooks/useScrollTriggers';
+import SmoothCursor from '../../festival/SmoothCursor';
 import { TopBar, Navbar, Footer, Breadcrumb, SearchDrawer, CartDrawer, MobileMenu, LoginDrawer } from '../../shared/navigation';
 
 // Routes that render full-bleed (edge-to-edge) page content
@@ -83,6 +84,7 @@ export default function MainLayout() {
       <CartDrawer />
       <LoginDrawer />
       <InstallPrompt />
+      <SmoothCursor />
       <MobileMenu />
     </div>
   );

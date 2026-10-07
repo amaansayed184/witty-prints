@@ -1,4 +1,6 @@
 import './dussehra.css';
+import cursorNormal from './cursor-arrow@2x.png';
+import cursorLink from './cursor-arrow-link@2x.png';
 import Defs from './Defs';
 import { Offers, Divider, Footer, FooterSide, Gallery, Sticky, Side, CampaignCorners, CategorySide } from './slots';
 
@@ -17,6 +19,9 @@ export default {
     gallery: Gallery, sticky: Sticky, side: Side,
     campaignCorners: CampaignCorners, categorySide: CategorySide,
   },
+  // Artwork for the smooth cursor (SmoothCursor.jsx): the 2x PNGs, shown at 32px,
+  // click point at `hot` (CSS px) - the same files and hotspot the CSS cursor uses.
+  cursor: { normal: cursorNormal, link: cursorLink, hot: [2, 2], glow: 'rgba(245, 160, 60, 0.5)' },
   offersTitle: 'Dussehra Special Offers',
   // No `logo`: the brand's own W mark stays as-is in every festival (see Logo.jsx).
   // While live, the homepage hero freezes on this banner instead of rotating,

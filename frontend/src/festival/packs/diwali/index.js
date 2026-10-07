@@ -1,4 +1,6 @@
 import './diwali.css';
+import cursorNormal from './cursor-diya@2x.png';
+import cursorLink from './cursor-diya-link@2x.png';
 import Defs from './Defs';
 import { Offers, Divider, Footer, FooterSide, Gallery, Sticky, Side, CampaignCorners, CategorySide } from './slots';
 
@@ -13,6 +15,9 @@ export default {
     offers: Offers, divider: Divider, footer: Footer, footerSide: FooterSide,
     gallery: Gallery, sticky: Sticky, side: Side, campaignCorners: CampaignCorners, categorySide: CategorySide,
   },
+  // Artwork for the smooth cursor (SmoothCursor.jsx): the 2x PNGs, shown at 32px,
+  // click point at `hot` (CSS px) - the same files and hotspot the CSS cursor uses.
+  cursor: { normal: cursorNormal, link: cursorLink, hot: [5, 5], glow: 'rgba(255, 190, 70, 0.55)' },
   offersTitle: 'Diwali Special Offers',
   // No `logo`: the brand's own W mark stays as-is in every festival (see Logo.jsx).
   // While live, the homepage hero freezes on this banner instead of
