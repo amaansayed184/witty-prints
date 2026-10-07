@@ -35,8 +35,11 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     font-family: var(--font-sans);
+  }
+  /* Smooth in-page jumps - but not for anyone who asked their device for less motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
   }
   
   body {

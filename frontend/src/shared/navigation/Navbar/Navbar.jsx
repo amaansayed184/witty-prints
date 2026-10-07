@@ -17,15 +17,18 @@ export default function Navbar() {
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   return (
     <header
-      className={`sticky top-0 left-0 w-full z-40 transition-all duration-300 ${isScrolled
-          ? "bg-white/95 backdrop-blur-md shadow-sm h-[64px] lg:h-[80px] border-b border-gray-100"
-          : "bg-white h-[64px] lg:h-[80px]"
+      // No backdrop-blur and no transition-all: a blurred sticky layer is
+      // re-rasterised on every scroll frame (costly on phones) and 95% white
+      // hides nothing the blur was softening.
+      className={`sticky top-0 left-0 w-full z-40 transition-[background-color,box-shadow,border-color] duration-300 h-[64px] lg:h-[80px] ${isScrolled
+          ? "bg-white/95 shadow-sm border-b border-gray-100"
+          : "bg-white border-b border-transparent"
         }`}
     >
       <div className="w-full px-4 sm:px-6 md:px-10 lg:px-16 h-full flex items-center justify-between">
