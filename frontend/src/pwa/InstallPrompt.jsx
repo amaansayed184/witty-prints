@@ -116,8 +116,10 @@ export default function InstallPrompt() {
   if (hidden || !eligible) return null;
   if (!isHome) return null;
 
-  // Sits above the homepage WhatsApp button (bottom-9, 64px), on the right.
-  const bottom = 'bottom-[7.5rem]';
+  // Sits above the homepage WhatsApp button (bottom-9, 56px / 64px from sm up)
+  // with room to spare: 8.5rem puts the bar and the round button 44px / 36px
+  // clear of it, so neither can touch it, even with the button's hover scale.
+  const bottom = 'bottom-[8.5rem]';
   const right = 'right-9';
 
   const slide = 'transition-all duration-300 ease-out';
@@ -137,7 +139,7 @@ export default function InstallPrompt() {
         </button>
 
         <div className="flex items-center gap-3 pr-5">
-          <img src="/icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl shrink-0" />
+          <img src="/icons/icon-192-v2.png" alt="" className="w-12 h-12 rounded-xl shrink-0" />
           <div className="min-w-0">
             <p className="text-sm font-bold text-zinc-900">Get the Witty Prints app</p>
             <p className="text-xs text-zinc-500">Faster shopping, saves pages for offline, one tap from your home screen.</p>
