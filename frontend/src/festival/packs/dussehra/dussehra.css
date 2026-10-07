@@ -104,18 +104,26 @@ html[data-festival='dussehra'] .fest-badge-corner {
    An archer's arrow; its tip is the click point.
    The plain cursor is set on <html> and inherited; clickable things get the
    glowing variant. Elements that choose their own cursor (text fields, grab /
-   help / not-allowed, disabled controls) are deliberately left alone. The
-   SVGs are tiny, so Vite inlines them into this stylesheet. */
+   help / not-allowed, disabled controls) are deliberately left alone.
+   Each cursor is a 32px vector fallback plus 1x/2x PNGs in image-set(), so it
+   stays sharp on high-density screens; all are tiny and inlined into this
+   stylesheet (no flash of the default cursor while one loads). */
 html[data-festival='dussehra'] {
   cursor: url('./cursor-arrow.svg') 2 2, auto;
+  cursor: -webkit-image-set(url('./cursor-arrow.png?inline') 1x, url('./cursor-arrow@2x.png?inline') 2x) 2 2, auto;
+  cursor: image-set(url('./cursor-arrow.png?inline') 1x, url('./cursor-arrow@2x.png?inline') 2x) 2 2, auto;
 }
 html[data-festival='dussehra'] :is(a[href], button, [role='button'], summary, select, label[for], input[type='checkbox'], input[type='radio'], input[type='submit'], input[type='button'], .cursor-pointer):not(:disabled, [aria-disabled='true'], .cursor-not-allowed, .cursor-grab, .cursor-grabbing, .cursor-help) {
   cursor: url('./cursor-arrow-link.svg') 2 2, pointer;
+  cursor: -webkit-image-set(url('./cursor-arrow-link.png?inline') 1x, url('./cursor-arrow-link@2x.png?inline') 2x) 2 2, pointer;
+  cursor: image-set(url('./cursor-arrow-link.png?inline') 1x, url('./cursor-arrow-link@2x.png?inline') 2x) 2 2, pointer;
 }
 /* A plain disabled button would otherwise keep the browser's own cursor; ones
    that ask for not-allowed (Tailwind's disabled:cursor-not-allowed) keep it. */
 html[data-festival='dussehra'] :is(button, input[type='submit'], input[type='button']):disabled:not([class*='cursor-not-allowed']) {
   cursor: url('./cursor-arrow.svg') 2 2, auto;
+  cursor: -webkit-image-set(url('./cursor-arrow.png?inline') 1x, url('./cursor-arrow@2x.png?inline') 2x) 2 2, auto;
+  cursor: image-set(url('./cursor-arrow.png?inline') 1x, url('./cursor-arrow@2x.png?inline') 2x) 2 2, auto;
 }
 
 /* The hanging garlands sway a hair, and the sparkles twinkle - the only things
