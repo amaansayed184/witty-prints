@@ -48,10 +48,12 @@
         // ?preloader=a is a preview link: it ignores once-per-session (see shouldShow.js).
         var brand = new URLSearchParams(location.search).get('preloader') === 'a';
         if (sessionStorage.getItem('wp_preloader_shown_v1') && !brand) return;
-        var BACKGROUNDS = {
-          diwali: 'radial-gradient(ellipse at 50% 40%, #65171f 0%, #31000a 48%, #110103 100%)',
-          dussehra: 'linear-gradient(180deg,#2a2651 0%,#652b63 42%,#c35c3d 66%,#dd9c53 78%,#dd9c53 100%)'
-        };
+        // Preloaders are switched off for now, so there is no instant-paint
+        // placeholder for any festival. To bring them back, restore:
+        //   diwali:   'radial-gradient(ellipse at 50% 40%, #65171f 0%, #31000a 48%, #110103 100%)'
+        //   dussehra: 'linear-gradient(180deg,#2a2651 0%,#652b63 42%,#c35c3d 66%,#dd9c53 78%,#dd9c53 100%)'
+        // (and PRELOADER_FESTIVALS in src/preloader/shouldShow.js).
+        var BACKGROUNDS = {};
         var known = function (s) { return typeof s === 'string' && Object.prototype.hasOwnProperty.call(BACKGROUNDS, s); };
         var q = new URLSearchParams(location.search).get('festival');
         if (q === 'off' || q === 'exit') return;

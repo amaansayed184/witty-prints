@@ -13,7 +13,10 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 // Festivals that have a full-screen preloader built. Everything else (and
 // Default) never shows one.
-export const PRELOADER_FESTIVALS = ['diwali', 'dussehra'];
+// SWITCHED OFF for now (user's call, 2026-10-): the Diwali and Dussehra preloaders
+// are built and kept, just not shown. To bring them back, restore
+// ['diwali', 'dussehra'] here AND the BACKGROUNDS entries in index.html.
+export const PRELOADER_FESTIVALS = [];
 export const hasPreloader = (slug) => PRELOADER_FESTIVALS.includes(slug);
 
 // `?preloader=a` previews the calm "brand and glow" preloader instead of the
@@ -40,6 +43,8 @@ export function previewVariant() {
  *                  a stale/absent cache shouldn't just silently mean "never".
  */
 export function preloaderDecision() {
+  // No festival has a preloader right now: skip, without the live-festival lookup.
+  if (PRELOADER_FESTIVALS.length === 0) return { call: 'skip', festival: null };
   try {
     if (sessionStorage.getItem(SHOWN_KEY) && !previewVariant()) return { call: 'skip', festival: null };
 
