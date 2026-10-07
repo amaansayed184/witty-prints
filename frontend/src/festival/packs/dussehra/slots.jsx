@@ -74,18 +74,6 @@ function HangingSvg({ w, h, intro, mirror, className }) {
   );
 }
 
-// Under the sticky header. Fades out once the page is scrolled: the header is
-// sticky, so the pennants would otherwise ride over the text scrolling beneath.
-export function Header({ scrolled = false }) {
-  return (
-    <Strip
-      pattern="ds-bunting"
-      height={28}
-      className={`absolute left-0 right-0 top-full transition-opacity duration-300 ${scrolled ? 'opacity-0' : 'opacity-100'}`}
-    />
-  );
-}
-
 // Offers band: marigold-and-mango-leaf toran along the top, a faint temple
 // skyline standing along the bottom (behind the offer cards).
 export function Offers() {
@@ -149,11 +137,6 @@ export function Gallery() {
 // Sticky add-to-cart bar: pennants strung along its top edge.
 export function Sticky() {
   return <Strip pattern="ds-bunting" height={28} className="absolute inset-x-0 bottom-full" />;
-}
-
-// Category banner: a swag of pennants across the top of the banner image.
-export function Listing() {
-  return <Strip pattern="ds-bunting" height={28} className="absolute inset-x-0 top-0 z-10" />;
 }
 
 // MonthlyCampaign's promo panel: a hanging garland-and-bell from each top

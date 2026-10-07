@@ -33,10 +33,6 @@ export default function Defs() {
           <stop offset="0" stopColor="#FFF3B0" />
           <stop offset="1" stopColor="#FF8A00" />
         </linearGradient>
-        <linearGradient id="dw-lantern-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FF8A1F" />
-          <stop offset="1" stopColor="#C2185B" />
-        </linearGradient>
 
         <symbol id="dw-diya" viewBox="0 0 64 56">
           <ellipse cx="32" cy="15" rx="22" ry="15" fill="url(#dw-glow)" />
@@ -45,20 +41,6 @@ export default function Defs() {
           <path d="M6 30H58C56 44 46 52 32 52C18 52 8 44 6 30Z" fill="url(#dw-gold)" />
           <path d="M6 30H58" stroke="#B26F00" strokeWidth="2" />
           <path d="M14 38Q32 46 50 38" stroke="#FFF1B8" strokeWidth="1.5" fill="none" opacity=".7" />
-        </symbol>
-
-        <symbol id="dw-lantern" viewBox="0 0 48 90">
-          <rect x="18" y="0" width="12" height="7" rx="2" fill="url(#dw-gold)" />
-          <path d="M24 7L42 36L24 66L6 36Z" fill="url(#dw-lantern-fill)" />
-          <path d="M24 7V66M6 36H42" stroke="#FFE7A0" strokeWidth="1.2" opacity=".75" />
-          <circle cx="24" cy="36" r="15" fill="url(#dw-glow)" />
-          <path d="M24 66L20 80M24 66V86M24 66L28 80" stroke="#F9D46B" strokeWidth="2" strokeLinecap="round" />
-        </symbol>
-
-        <symbol id="dw-bauble" viewBox="0 0 24 34">
-          <rect x="8" y="0" width="8" height="5" rx="1.5" fill="url(#dw-gold)" />
-          <circle cx="12" cy="20" r="13" fill="url(#dw-lantern-fill)" />
-          <circle cx="8" cy="16" r="3.5" fill="#fff" opacity=".35" />
         </symbol>
 
         <symbol id="dw-spark" viewBox="0 0 24 24">

@@ -1,6 +1,6 @@
 import './diwali.css';
 import Defs from './Defs';
-import { Header, Hero, Offers, Divider, Footer, FooterSide, Gallery, Sticky, Listing, Side, CampaignCorners, CategorySide } from './slots';
+import { Offers, Divider, Footer, FooterSide, Gallery, Sticky, Side, CampaignCorners, CategorySide } from './slots';
 
 // The Diwali theme pack. `slots` are the decoration points pages ask for via
 // <FestivalDecor slot="..."/>; `offersTitle` swaps the bundle-offers heading;
@@ -10,11 +10,11 @@ export default {
   name: 'Diwali',
   Defs,
   slots: {
-    header: Header, hero: Hero, offers: Offers, divider: Divider, footer: Footer, footerSide: FooterSide,
-    gallery: Gallery, sticky: Sticky, listing: Listing, side: Side, campaignCorners: CampaignCorners, categorySide: CategorySide,
+    offers: Offers, divider: Divider, footer: Footer, footerSide: FooterSide,
+    gallery: Gallery, sticky: Sticky, side: Side, campaignCorners: CampaignCorners, categorySide: CategorySide,
   },
   offersTitle: 'Diwali Special Offers',
-  logo: '/logos/witty-prints-diwali-logo-300x117.webp',
+  // No `logo`: the brand's own W mark stays as-is in every festival (see Logo.jsx).
   // While live, the homepage hero freezes on this banner instead of
   // rotating, and clicking it goes straight to the Diwali collection.
   heroImage: '/hero pics/Diwali-1536x683.jpg',

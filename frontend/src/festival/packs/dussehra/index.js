@@ -1,6 +1,6 @@
 import './dussehra.css';
 import Defs from './Defs';
-import { Header, Offers, Divider, Footer, FooterSide, Gallery, Sticky, Listing, Side, CampaignCorners, CategorySide } from './slots';
+import { Offers, Divider, Footer, FooterSide, Gallery, Sticky, Side, CampaignCorners, CategorySide } from './slots';
 
 // The Dussehra theme pack: Ram's bow and arrow, Ravan's ten heads (in the
 // preloader), temple skylines, marigold torans and saffron pennants, in a
@@ -13,12 +13,12 @@ export default {
   name: 'Dussehra',
   Defs,
   slots: {
-    header: Header, offers: Offers, divider: Divider, footer: Footer, footerSide: FooterSide,
-    gallery: Gallery, sticky: Sticky, listing: Listing, side: Side,
+    offers: Offers, divider: Divider, footer: Footer, footerSide: FooterSide,
+    gallery: Gallery, sticky: Sticky, side: Side,
     campaignCorners: CampaignCorners, categorySide: CategorySide,
   },
   offersTitle: 'Dussehra Special Offers',
-  logo: '/logos/witty-prints-dussehra-logo-600x234.webp',
+  // No `logo`: the brand's own W mark stays as-is in every festival (see Logo.jsx).
   // While live, the homepage hero freezes on this banner instead of rotating,
   // and clicking it goes straight to the Dussehra collection.
   heroImage: '/hero pics/Dussehra-1882x836.webp',

@@ -2,56 +2,12 @@
 // pointer-events-none: it never takes space, never blocks a tap, and is
 // invisible to screen readers. Sizes step down on phones so it stays light.
 
-const HANGING = [
-  { x: 30, len: 0, kind: 'bauble', size: 22 },
-  { x: 74, len: 22, kind: 'lantern', size: 40 },
-  { x: 118, len: 0, kind: 'bauble', size: 18 },
-  { x: 156, len: 26, kind: 'lantern', size: 30 },
-];
-
 function Strip({ pattern, height, className = '' }) {
   return (
     <div aria-hidden="true" className={`pointer-events-none overflow-hidden ${className}`} style={{ height }}>
       <svg width="100%" height={height}>
         <rect width="100%" height={height} fill={`url(#${pattern})`} />
       </svg>
-    </div>
-  );
-}
-
-function HangingCluster({ className = '' }) {
-  return (
-    <svg viewBox="0 0 180 190" className={className} focusable="false">
-      {HANGING.map(({ x, len, kind, size }) => (
-        <g key={x}>
-          <line x1={x} y1="0" x2={x} y2={len} stroke="#D9A21B" strokeWidth="1.4" />
-          {kind === 'lantern'
-            ? <use href="#dw-lantern" x={x - size / 2} y={len} width={size} height={size * 1.875} />
-            : <use href="#dw-bauble" x={x - size / 2} y={len} width={size} height={size * 1.42} />}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-// Under the sticky header. Fades out once the page is scrolled: the header is
-// sticky, so the lights would otherwise ride over the text scrolling beneath.
-export function Header({ scrolled = false }) {
-  return (
-    <Strip
-      pattern="dw-lights"
-      height={24}
-      className={`absolute left-0 right-0 top-full transition-opacity duration-300 ${scrolled ? 'opacity-0' : 'opacity-100'}`}
-    />
-  );
-}
-
-// Homepage hero: lanterns hang from both top corners.
-export function Hero() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-between px-1 sm:px-6 lg:px-24">
-      <HangingCluster className="h-[104px] w-auto sm:h-[140px] lg:h-[230px]" />
-      <HangingCluster className="h-[104px] w-auto sm:h-[140px] lg:h-[230px] -scale-x-100" />
     </div>
   );
 }
@@ -123,11 +79,6 @@ export function Gallery() {
 // Sticky add-to-cart bar: lights along its top edge.
 export function Sticky() {
   return <Strip pattern="dw-lights" height={24} className="absolute inset-x-0 bottom-full" />;
-}
-
-// Category banner: a swag of lights across the top of the banner image.
-export function Listing() {
-  return <Strip pattern="dw-lights" height={24} className="absolute inset-x-0 top-0 z-10" />;
 }
 
 // MonthlyCampaign's promo panel: the two hand-illustrated diya pairs, hanging
