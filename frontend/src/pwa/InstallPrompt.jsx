@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { X, Share, PlusSquare, Download } from 'lucide-react';
+import { X, Share, PlusSquare, Download, MoreVertical, CheckCircle2 } from 'lucide-react';
 
 // v2: the original prompt also stored a dismissal when the close button was
 // tapped. Closing now only tucks the bar into the round button, so those old
@@ -52,6 +52,9 @@ export default function InstallPrompt() {
   const [hidden, setHidden] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [showIosSteps, setShowIosSteps] = useState(false);
+  // What the bar says after the install button is tapped: 'installed' once the
+  // browser accepted, 'manual' if it refused to open its own dialog.
+  const [result, setResult] = useState(null);
   const ios = typeof window !== 'undefined' && isIos();
   const isHome = pathname === '/';
 
@@ -92,7 +95,7 @@ export default function InstallPrompt() {
   }, [isHome, pathname]);
 
   const openBar = () => setExpanded(true);
-  const closeBar = () => { setExpanded(false); setShowIosSteps(false); };
+  const closeBar = () => { setExpanded(false); setShowIosSteps(false); setResult(null); };
 
   const declineFor14Days = () => {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* private mode */ }
@@ -103,16 +106,30 @@ export default function InstallPrompt() {
   const install = async () => {
     if (ios) { setShowIosSteps(true); return; }
     const evt = deferred.current;
-    if (!evt) return;
-    evt.prompt();
-    const { outcome } = await evt.userChoice;
+    if (!evt) { setResult('manual'); return; }
+    // The browser only lets an install event be used once, and can refuse it
+    // (e.g. it was already used, or the page lost focus): don't fail silently.
+    let outcome;
+    try {
+      await evt.prompt();
+      ({ outcome } = await evt.userChoice);
+    } catch {
+      deferred.current = null;
+      window.__wpInstallEvent = null;
+      setCanInstall(false);
+      setResult('manual');
+      return;
+    }
     deferred.current = null;
     window.__wpInstallEvent = null;
     setCanInstall(false);
-    if (outcome === 'dismissed') declineFor14Days(); else setHidden(true);
+    if (outcome === 'dismissed') { declineFor14Days(); return; }
+    // Chrome installs in the background; say so, then get out of the way.
+    setResult('installed');
+    setTimeout(() => { setHidden(true); setExpanded(false); }, 9000);
   };
 
-  const eligible = ios || canInstall;
+  const eligible = ios || canInstall || result !== null;
   if (hidden || !eligible) return null;
   if (!isHome) return null;
 
@@ -146,7 +163,17 @@ export default function InstallPrompt() {
           </div>
         </div>
 
-        {showIosSteps ? (
+        {result === 'installed' ? (
+          <p className="mt-3 flex items-start gap-2 text-xs text-zinc-700">
+            <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
+            <span>Installing - the <b>Witty Prints</b> app will appear in your app drawer / home screen in a few seconds.</span>
+          </p>
+        ) : result === 'manual' ? (
+          <ol className="mt-3 text-xs text-zinc-700 space-y-1.5">
+            <li className="flex items-center gap-2"><MoreVertical className="w-4 h-4 text-[#5b3d8e] shrink-0" /> Tap the <b>&#8942; menu</b> in Chrome</li>
+            <li className="flex items-center gap-2"><PlusSquare className="w-4 h-4 text-[#5b3d8e] shrink-0" /> Choose <b>Install app</b> (or <b>Add to Home screen</b>)</li>
+          </ol>
+        ) : showIosSteps ? (
           <ol className="mt-3 text-xs text-zinc-700 space-y-1.5">
             <li className="flex items-center gap-2"><Share className="w-4 h-4 text-[#5b3d8e] shrink-0" /> Tap the <b>Share</b> button in Safari</li>
             <li className="flex items-center gap-2"><PlusSquare className="w-4 h-4 text-[#5b3d8e] shrink-0" /> Choose <b>Add to Home Screen</b></li>
