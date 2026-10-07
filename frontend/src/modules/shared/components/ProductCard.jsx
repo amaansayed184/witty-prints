@@ -4,6 +4,10 @@ import { ShoppingCart, Search, GitCompare, Heart, Star } from 'lucide-react';
 import { useNavigationStore } from '../store/navigationStore';
 import { useFestivalBadge } from '../../../festival/festivalContext';
 
+// A second "hover" photo is only ever shown by a pointer that can hover, so
+// touch devices never download it (it would double the card's image requests).
+const CAN_HOVER = typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(hover: hover)').matches;
+
 export default function ProductCard({
   product,
   className = '',
@@ -22,7 +26,8 @@ export default function ProductCard({
     toggleWishlist(product.id);
   };
 
-  const { id, name, price, salePrice, image, hoverImage, tag, rating = 0, slug } = product;
+  const { id, name, price, salePrice, image, tag, rating = 0, slug } = product;
+  const hoverImage = CAN_HOVER ? product.hoverImage : undefined;
 
   // Render Star Rating
   const renderStars = () => {
@@ -70,6 +75,7 @@ export default function ProductCard({
                 hoverImage ? 'group-hover:opacity-0' : 'group-hover:scale-105'
               }`}
               loading="lazy"
+              decoding="async"
             />
             {hoverImage && (
               <img 
@@ -77,6 +83,7 @@ export default function ProductCard({
                 alt={`${name} Hover`} 
                 className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-all duration-500"
                 loading="lazy"
+                decoding="async"
               />
             )}
           </div>

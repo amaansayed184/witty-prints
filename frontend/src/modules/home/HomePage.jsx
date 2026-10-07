@@ -37,25 +37,31 @@ export default function HomePage() {
       el.classList.add('rv-in');
       // Once settled, give the layer back. `.rv-in` stays: it is what the
       // heading/card animations inside are keyed on, and it changes nothing visually.
-      later(() => { el.classList.remove('rv'); el.style.removeProperty('--rv-d'); }, delay + 1100);
+      later(() => { el.classList.remove('rv'); el.style.removeProperty('--rv-d'); }, delay + 700);
     };
 
     els.forEach((el) => el.classList.add('rv'));
     const pending = new Set(els);
     let firstBatch = 0;
+    const AHEAD = 1.4;  // reveal when a section is within 40% of a screen below the fold
     const MIN_H = 60;  // below this a section is still empty (data not in yet): nothing to show
+    // Start while the section is still a little below the fold, so the motion is
+    // already under way (and mostly done) by the time it scrolls into view.
     const onScreen = (el) => {
       const r = el.getBoundingClientRect();
-      return r.height >= MIN_H && r.top < window.innerHeight * 0.94 && r.bottom > 0;
+      return r.height >= MIN_H && r.top < window.innerHeight * AHEAD && r.bottom > 0;
     };
     const tryReveal = (el) => {
       if (!pending.has(el) || !onScreen(el)) return;
       pending.delete(el);
       io.unobserve(el);
       ro?.unobserve(el);
-      reveal(el, Math.min(firstBatch++, 3) * 110);
+      reveal(el, Math.min(firstBatch++, 3) * 60);
     };
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) tryReveal(e.target); }));
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) tryReveal(e.target); }),
+      { rootMargin: `0px 0px ${Math.round((AHEAD - 1) * 100)}% 0px` },
+    );
     // Sections start empty and grow once their data arrives: re-check when that happens.
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((entries) => entries.forEach((e) => tryReveal(e.target)));
     els.forEach((el) => { io.observe(el); ro?.observe(el); });
@@ -103,7 +109,7 @@ export default function HomePage() {
       </div>
 
       {/* 2.75 Festive Bundle Offers */}
-      <div ref={addToRef} className="!mt-0" data-rv="up" data-rvi="flip">
+      <div ref={addToRef} className="!mt-0" data-rv="up" data-rvi="up">
         <FestiveOffersBanner />
       </div>
 
@@ -118,7 +124,7 @@ export default function HomePage() {
       </div>
 
       {/* 3.75 Second Best Sellers Grid */}
-      <div ref={addToRef} className="!mt-0" data-rv="left" data-rvi="flip" data-rvh="unfold">
+      <div ref={addToRef} className="!mt-0" data-rv="left" data-rvh="unfold">
         <BestSellersTwo />
       </div>
 

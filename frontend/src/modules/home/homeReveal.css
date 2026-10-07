@@ -1,58 +1,56 @@
 /* Homepage scroll reveals. HomePage.jsx puts `.rv` on each section (and `.rv-in`
-   when it scrolls into view); a section's look comes from its data attributes:
+   when it is about to scroll into view); a section's look comes from its data
+   attributes:
      data-rv   how the whole section arrives   (up | left | right | zoom | zoomout | fade)
-     data-rvi  how its cards/columns arrive    (up | pop | flip | sides)
-     data-rvh  how its heading arrives         (unfold; default is a gentle rise)
-   Transform and opacity only, so it all runs on the compositor. Nothing here
+     data-rvi  how its cards/columns arrive    (up | pop | sides)
+     data-rvh  how its heading arrives         (unfold = rise with a soft scale; default is a plain rise)
+   Quick (about 0.4s) and transform/opacity only, so it all runs on the compositor
+   - no filters, no clip-paths, no 3D, no scaling of big blocks. Nothing here
    applies without the classes, so reduced-motion / no-JS shows everything. */
 
 .rv {
-  --rv-x: 0px; --rv-y: 28px; --rv-s: 1;
-  will-change: opacity, transform;
+  --rv-x: 0px; --rv-y: 18px; --rv-s: 1;
   transition:
-    opacity 0.75s cubic-bezier(0.22, 0.7, 0.2, 1) var(--rv-d, 0ms),
-    transform 0.85s cubic-bezier(0.22, 0.7, 0.2, 1) var(--rv-d, 0ms);
+    opacity 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) var(--rv-d, 0ms),
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) var(--rv-d, 0ms);
 }
-.rv[data-rv='left'] { --rv-x: -44px; --rv-y: 0px; }
-.rv[data-rv='right'] { --rv-x: 44px; --rv-y: 0px; }
-.rv[data-rv='zoom'] { --rv-y: 14px; --rv-s: 0.94; }
-.rv[data-rv='zoomout'] { --rv-y: 0px; --rv-s: 1.05; }
+.rv[data-rv='left'] { --rv-x: -28px; --rv-y: 0px; }
+.rv[data-rv='right'] { --rv-x: 28px; --rv-y: 0px; }
+.rv[data-rv='zoom'] { --rv-y: 10px; --rv-s: 0.975; }
+.rv[data-rv='zoomout'] { --rv-y: 0px; --rv-s: 1.025; }
 .rv[data-rv='fade'] { --rv-y: 0px; }
 .rv:not(.rv-in) {
   opacity: 0;
   transform: translate3d(var(--rv-x), var(--rv-y), 0) scale(var(--rv-s));
 }
-.rv.rv-in { opacity: 1; transform: none; }
+/* A compositor layer only while it is actually moving. */
+.rv.rv-in { opacity: 1; transform: none; will-change: opacity, transform; }
 @media (max-width: 640px) {
-  .rv[data-rv='left'] { --rv-x: -24px; }
-  .rv[data-rv='right'] { --rv-x: 24px; }
+  .rv[data-rv='left'] { --rv-x: -16px; }
+  .rv[data-rv='right'] { --rv-x: 16px; }
 }
 
 /* Headings */
-.rv-in h2 { animation: rv-head-up 0.8s cubic-bezier(0.22, 0.7, 0.2, 1) 0.14s backwards; }
-.rv-in[data-rvh='unfold'] h2 { animation-name: rv-head-unfold; animation-duration: 0.95s; }
-@keyframes rv-head-up { from { opacity: 0; transform: translate3d(0, 18px, 0); } }
-@keyframes rv-head-unfold { from { clip-path: inset(0 50% 0 50%); opacity: 0.2; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+.rv-in h2 { animation: rv-head-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.05s backwards; }
+.rv-in[data-rvh='unfold'] h2 { animation-name: rv-head-soft; }
+@keyframes rv-head-up { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
+@keyframes rv-head-soft { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.96); } }
 
-/* Cards / columns: cascade in, in the order they sit */
+/* Cards / columns: a quick cascade, in the order they sit */
 .rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > * {
   --rvi-anim: rv-item-up;
-  animation: var(--rvi-anim) 0.75s cubic-bezier(0.22, 0.7, 0.2, 1) calc(var(--i, 0) * 80ms + 180ms) backwards;
+  animation: var(--rvi-anim) 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 45ms + 30ms) backwards;
 }
 .rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(2) { --i: 1; }
 .rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(3) { --i: 2; }
 .rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(4) { --i: 3; }
 .rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(5) { --i: 4; }
 .rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(6) { --i: 5; }
-.rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(7) { --i: 6; }
-.rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(8) { --i: 7; }
-
+.rv-in :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(n + 7) { --i: 6; }
 .rv-in[data-rvi='pop'] :is(.grid:not(.grid .grid), .swiper-wrapper) > * { --rvi-anim: rv-item-pop; }
-.rv-in[data-rvi='flip'] :is(.grid:not(.grid .grid), .swiper-wrapper) > * { --rvi-anim: rv-item-flip; }
 .rv-in[data-rvi='sides'] :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(odd) { --rvi-anim: rv-item-left; }
 .rv-in[data-rvi='sides'] :is(.grid:not(.grid .grid), .swiper-wrapper) > :nth-child(even) { --rvi-anim: rv-item-right; }
-@keyframes rv-item-up { from { opacity: 0; transform: translate3d(0, 26px, 0); } }
-@keyframes rv-item-pop { from { opacity: 0; transform: scale(0.86); } }
-@keyframes rv-item-flip { from { opacity: 0; transform: perspective(700px) translate3d(0, 24px, 0) rotateX(18deg); } }
-@keyframes rv-item-left { from { opacity: 0; transform: translate3d(-34px, 0, 0); } }
-@keyframes rv-item-right { from { opacity: 0; transform: translate3d(34px, 0, 0); } }
+@keyframes rv-item-up { from { opacity: 0; transform: translate3d(0, 16px, 0); } }
+@keyframes rv-item-pop { from { opacity: 0; transform: scale(0.94); } }
+@keyframes rv-item-left { from { opacity: 0; transform: translate3d(-20px, 0, 0); } }
+@keyframes rv-item-right { from { opacity: 0; transform: translate3d(20px, 0, 0); } }
