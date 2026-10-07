@@ -1,0 +1,17 @@
+/* Scroll-in animation for headings, cards and columns (see hooks/useScrollTriggers.js):
+   each marked element slides up a little and fades in, once, as it enters the screen,
+   staggered by its position in a row. One quick, plain motion - transform and opacity
+   only. Nothing here applies without the classes the hook adds, so reduced-motion
+   and no-JS visitors just see everything. */
+@keyframes sc-slide-in {
+  from { opacity: 0.01; transform: translate3d(0, 2rem, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.scroll-trigger {
+  opacity: 0.01;
+  transform: translate3d(0, 2rem, 0);
+}
+.scroll-trigger:not(.scroll-trigger--offscreen) {
+  animation: sc-slide-in 0.6s cubic-bezier(0, 0, 0.3, 1) forwards;
+  animation-delay: calc(var(--animation-order, 0) * 75ms);
+}
