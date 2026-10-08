@@ -3,7 +3,12 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/Wittyhubs-print-and-studio.png" />
+  <!-- Favicon set: Google and browsers pick the size they want (multiples of 48px
+       for search results); versioned names so old cached copies are not reused. -->
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48-v2.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/icons/favicon-96-v2.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/favicon-192-v2.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Chrome fires beforeinstallprompt ~100ms after load, before React has
          mounted. Catch it here so the install prompt (src/pwa/InstallPrompt.jsx)
