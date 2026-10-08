@@ -5,6 +5,7 @@ const { getUserId, requireAdmin } = require('./authz');
 const razorpay = require('./razorpay');
 const { sendOrderConfirmationEmail } = require('./email');
 const addressService = require('./domain/addressService');
+const { parseBody, pickProfileUpdate } = require('./domain/fieldAllowlist');
 const customerService = require('./domain/customerService');
 const accountStatusService = require('./domain/accountStatusService');
 const festival = require('./festival');
@@ -1144,16 +1145,21 @@ async function handleGetAccount(userId) {
 }
 
 async function handleUpdateAccount(userId, body) {
-  const updates = JSON.parse(body);
-  // Must be a partial merge (UpdateCommand), not a full replace (PutCommand) —
-  // this record also carries email, role, createdAt, and the GSI1PK/GSI1SK
-  // fields the admin user-list query depends on. A PutItem here would
-  // silently delete anything not included in this request's body, including
-  // erasing the user's role and making them vanish from the admin user list.
-  await updateItem(MAIN_TABLE, { PK: `USER#${userId}`, SK: 'PROFILE' }, {
-    ...updates,
-    updatedAt: new Date().toISOString(),
-  });
+  // Only an allowlist of profile fields may be written. This record also holds
+  // role, email, status and the GSI keys; the admin check trusts `role`, so
+  // spreading the raw request body here would let any customer make themselves
+  // an admin. It must stay a partial merge (UpdateCommand), not a full replace -
+  // a PutItem would erase everything not in the body, including the role.
+  const updates = pickProfileUpdate(parseBody(body));
+  try {
+    await updateItem(MAIN_TABLE, { PK: `USER#${userId}`, SK: 'PROFILE' }, {
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    }, { condition: 'attribute_exists(PK)' });   // never create a profile out of thin air
+  } catch (err) {
+    if (err.name === 'ConditionalCheckFailedException') return error(404, 'Profile not found');
+    throw err;
+  }
   return respond(200, { message: 'Profile updated' });
 }
 
@@ -1168,12 +1174,12 @@ async function handleListAddresses(userId) {
 }
 
 async function handleAddAddress(userId, body) {
-  const addressId = await addressService.create(userId, JSON.parse(body));
+  const addressId = await addressService.create(userId, parseBody(body));
   return respond(201, { addressId });
 }
 
 async function handleUpdateAddress(userId, addressId, body) {
-  await addressService.update(userId, addressId, JSON.parse(body));
+  await addressService.update(userId, addressId, parseBody(body));
   return respond(200, { message: 'Address updated', addressId });
 }
 

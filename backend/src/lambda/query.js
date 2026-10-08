@@ -11,8 +11,12 @@ async function getItem(tableName, key) {
   return result.Item || null;
 }
 
-async function putItem(tableName, item) {
-  await docClient.send(new PutCommand({ TableName: tableName, Item: item }));
+// `condition` (optional) is a DynamoDB ConditionExpression; the write fails with
+// ConditionalCheckFailedException if it is not met.
+async function putItem(tableName, item, { condition } = {}) {
+  await docClient.send(new PutCommand({
+    TableName: tableName, Item: item, ...(condition ? { ConditionExpression: condition } : {}),
+  }));
   return item;
 }
 
@@ -95,7 +99,7 @@ async function queryGSI3(gsi3pk, gsi3skPrefix) {
   return result.Items || [];
 }
 
-async function updateItem(tableName, key, updates) {
+async function updateItem(tableName, key, updates, { condition } = {}) {
   const expressions = [];
   const values = {};
   const names = {};
@@ -110,6 +114,7 @@ async function updateItem(tableName, key, updates) {
     UpdateExpression: `SET ${expressions.join(', ')}`,
     ExpressionAttributeValues: values,
     ExpressionAttributeNames: names,
+    ...(condition ? { ConditionExpression: condition } : {}),
   }));
 }
 

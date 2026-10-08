@@ -3,6 +3,7 @@
 // shipping record exists at all — shipping is computed from billing at
 // read time, so there's nothing that can go stale when billing changes.
 const repo = require('./addressRepository');
+const { pickAddress } = require('./fieldAllowlist');
 
 const REQUIRED_FIELDS = ['fullName', 'phone', 'address1', 'city', 'state', 'country', 'postalCode'];
 
@@ -36,7 +37,9 @@ async function list(userId) {
   return { billing, shipping, useBillingAsShipping };
 }
 
-async function create(userId, data) {
+async function create(userId, rawData) {
+  // Only known address fields get this far - never keys, role, etc.
+  const data = pickAddress(rawData);
   validate(data);
   const addressId = await repo.create(userId, data);
   // Saving an explicit shipping address means it's no longer linked to billing.
@@ -44,7 +47,8 @@ async function create(userId, data) {
   return addressId;
 }
 
-async function update(userId, addressId, data) {
+async function update(userId, addressId, rawData) {
+  const data = pickAddress(rawData);
   validate(data);
   await repo.update(userId, addressId, data);
   if (data.type === 'shipping') await repo.setUseBillingAsShippingFlag(userId, false);

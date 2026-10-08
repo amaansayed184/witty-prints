@@ -19,19 +19,31 @@ async function findByType(userId, type) {
 
 async function create(userId, data) {
   const addressId = `ADDR-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  // `data` goes FIRST so the system fields below always win, and the condition
+  // makes sure this can only ever create a new record, never replace one.
   await putItem(MAIN_TABLE, {
+    ...data,
     PK: `USER#${userId}`, SK: `ADDRESS#${addressId}`, entityType: 'ADDRESS',
     GSI3PK: `USER#${userId}`, GSI3SK: `ADDRESS#${addressId}`,
-    addressId, userId, ...data,
+    addressId, userId,
     createdAt: new Date().toISOString(),
-  });
+  }, { condition: 'attribute_not_exists(PK)' });
   return addressId;
 }
 
 async function update(userId, addressId, data) {
-  await updateItem(MAIN_TABLE, { PK: `USER#${userId}`, SK: `ADDRESS#${addressId}` }, {
-    ...data, updatedAt: new Date().toISOString(),
-  });
+  try {
+    await updateItem(MAIN_TABLE, { PK: `USER#${userId}`, SK: `ADDRESS#${addressId}` }, {
+      ...data, updatedAt: new Date().toISOString(),
+    }, { condition: 'attribute_exists(PK)' });   // update only: never upsert a made-up address id
+  } catch (err) {
+    if (err.name === 'ConditionalCheckFailedException') {
+      const notFound = new Error('Address not found.');
+      notFound.statusCode = 404;
+      throw notFound;
+    }
+    throw err;
+  }
 }
 
 async function remove(userId, addressId) {

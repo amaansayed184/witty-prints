@@ -2,6 +2,25 @@
 
 **Originally audited 2026-07-25 as a critical, unfixed-vulnerability report. Updated 2026-08-05** to reflect the fixes actually shipped and live-verified during the MVP sprint (tracked task-by-task in [SPRINT_STATUS.md](SPRINT_STATUS.md)). The original findings are kept below with their status, not deleted, so the record of what was found and how it was fixed stays intact.
 
+## 2026-10-08 security review - READ THIS FIRST (supersedes the claims below where they conflict)
+
+A fresh static review of the backend (three reviewers: access control, payments/orders, data layer/infra/frontend; the two criticals were re-verified by hand against the code) found that the "admin authorization is fixed" claims below were **not true in practice**: the admin check trusts `profile.role` in DynamoDB, and two customer-reachable routes let any registered user write that field.
+
+**Fixed and deployed 2026-10-08** (live code verified identical to the repository; unit tests in `backend/tests/allowlist.test.js`):
+1. **`PUT /account` mass assignment (Critical).** The whole request body was written to the user's profile, so `{"role":"admin"}` made any customer an admin. Now only `firstName`, `lastName`, `displayName`, `name`, `phone` are accepted (`domain/fieldAllowlist.js`), and the update is conditional on the profile existing.
+2. **`POST /account/addresses` arbitrary item overwrite (Critical).** The body was spread over the item's own keys (`PK`/`SK`), allowing overwrite of any record (product price, order payment status, another user's profile). Now only address fields are accepted, system keys are written last, creates are `attribute_not_exists(PK)`, and updates are `attribute_exists(PK)`.
+
+Forensic read of the live data (2026-10-08, before the fix): 12 user profiles (3 admins - owner to confirm they are known), no misplaced address records, no `role` on non-profile items, no products priced 0/1. One COD order (`ORD-178836781462`) is marked paid with no Razorpay payment id - owner to confirm it was an admin action. Request logs are not retained, so past exploitation cannot be fully ruled out.
+
+**Still open (prioritised, from the same review):**
+- High: unused Cognito Identity Pool (`ap-south-1:c8776d96-...`) whose authenticated role can read/write the whole main table - delete it.
+- High/Medium: OTP verify attempt counter is not atomic (brute-force race) and the code uses `Math.random`; registration auto-confirms with no email verification; `request-otp` can be used to email-bomb.
+- Medium: order-confirmation email interpolates unescaped client values and sends to a client-supplied address; `getVerifiedPrice` accepts price 0/negative and inactive/deleted products; coupon `usageCount` is racy and consumed before payment; `/checkout/verify` has no order-state guard and is not atomic; no Razorpay webhook / stock handling; no WAF or per-route throttling; no CloudFront security headers; auth tokens in `localStorage`; raw `err.message` returned from `auth.js`.
+- Low: admin routes mass-assign (`PUT /admin/orders`, coupons, themes); unsanitised S3 key parts in `imageUpload.js`; `*.wittyprints.in` CloudFront alias is broader than needed; frontend `npm audit` shows 7 high (mostly build-time; `axios` is unused and should be removed).
+- Stale in this document: `RAZORPAY_MOCK_ENABLED` is now `'false'` and CloudFront/HTTPS is live.
+
+---
+
 ## Bottom line (updated)
 
 **All six Category-A critical findings from the original audit are fixed, deployed, and confirmed closed via live adversarial smoke tests** (not just code review — a forged `x-user-id` header, the original critical vulnerability, was re-tested against the real API and rejected as recently as the 2026-07-29 regression pass). The API now has real authentication (Cognito JWT signature verification), real admin authorization (DynamoDB-role-backed, centrally gated), and a Razorpay verification path with no bypass in its own code.
