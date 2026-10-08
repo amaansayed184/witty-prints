@@ -425,7 +425,7 @@ export default function BulkUploadPage() {
     const categories = 'Festival > Bakrid Collection, Festival, Festival > Bakrid Collection > Onesie';
     const salePrice = '675';
     const regPrice = '900';
-    const mainImg = 'https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/white/main.jpg';
+    const mainImg = 'https://wittyprints-images-360168612248.s3.ap-south-1.amazonaws.com/products/DN-XX/white/main.jpg';
 
     const parentRow = csvRow([
       '2000', '', 'variable', 'Customized Onesie - Aaradhya', '1', '0', 'visible',
@@ -438,11 +438,11 @@ export default function BulkUploadPage() {
 
     const varTemplate = (id, color, colorSlug, pos) => {
       const imgs = [
-        `https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/main.jpg`,
-        `https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/angle-3.jpg`,
-        `https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/angle-2.jpg`,
-        `https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/angle-1.jpg`,
-        `https://wittyprints-images-319585546613.s3.ap-south-1.amazonaws.com/products/DN-XX/size-chart.jpg`,
+        `https://wittyprints-images-360168612248.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/main.jpg`,
+        `https://wittyprints-images-360168612248.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/angle-3.jpg`,
+        `https://wittyprints-images-360168612248.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/angle-2.jpg`,
+        `https://wittyprints-images-360168612248.s3.ap-south-1.amazonaws.com/products/DN-XX/${colorSlug}/angle-1.jpg`,
+        `https://wittyprints-images-360168612248.s3.ap-south-1.amazonaws.com/products/DN-XX/size-chart.jpg`,
       ].join(', ');
       return csvRow([
         '', `id:${id}`, 'variation', `Customized Onesie - Aaradhya - ${color}`, '1', '0', 'visible',
