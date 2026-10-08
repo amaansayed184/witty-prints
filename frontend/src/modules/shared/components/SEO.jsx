@@ -15,6 +15,7 @@ export default function SEO({
   product,
   article,
   breadcrumbs,
+  noindex = false,
 }) {
   const pageTitle = title ? `${title} | ${SITE_NAME}` : DEFAULT_TITLE;
   const pageDesc = description || DEFAULT_DESC;
@@ -28,6 +29,8 @@ export default function SEO({
       <meta name="description" content={pageDesc} />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <link rel="canonical" href={pageUrl} />
+      {/* Pages that must never appear in search results (e.g. the 404 page). */}
+      {noindex && <meta name="robots" content="noindex" />}
 
       {/* Open Graph */}
       <meta property="og:type" content={type} />

@@ -6,7 +6,7 @@ import Container from './Container';
 export default function NotFoundPage() {
   return (
     <div className="min-h-[80vh] bg-white flex items-center justify-center">
-      <SEO title="Page Not Found" description="The page you're looking for doesn't exist or has been moved." />
+      <SEO title="Page Not Found" description="The page you're looking for doesn't exist or has been moved." noindex />
 
       <Container clean className="py-12 sm:py-20">
         <div className="max-w-lg mx-auto text-center">

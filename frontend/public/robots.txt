@@ -1,0 +1,9 @@
+# Witty Prints storefront. Private areas stay out of search results; everything
+# else (including addresses that no longer exist) must stay crawlable so search
+# engines can see they are gone and drop them.
+User-agent: *
+Disallow: /admin
+Disallow: /checkout
+Disallow: /order-success
+Disallow: /my-account
+Disallow: /auth
