@@ -1,14 +1,24 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { preloaderDecision, hasPreloader, previewVariant, SHOWN_KEY } from './shouldShow';
-import DiwaliPreloader from './DiwaliPreloader';
+import { preloaderDecision, hasPreloader, forcePreloader, SHOWN_KEY } from './shouldShow';
 import apiRequest from '../services/api';
 
-// Dussehra's scene is its own chunk: only a visitor who is actually about to
-// see it pays for it. (Diwali's is small and ships in the main bundle so its
-// first frame never waits on a network round trip.)
-const DussehraPreloader = lazy(() => import('./DussehraPreloader'));
-// The calm brand-first alternative (`?preloader=a`) is its own chunk too.
-const BrandPreloader = lazy(() => import('./BrandPreloader'));
+// Each preloader is its own chunk: only a visitor who is actually about to see
+// one pays for it.
+const ImagePreloader = lazy(() => import('./ImagePreloader'));
+const DiwaliPreloader = lazy(() => import('./DiwaliPreloader'));
+
+// Festivals that use the picture preloader, and its pictures. `readyImages` are
+// the homepage banner(s) sitting under the overlay: the preloader waits for them
+// so lifting it never uncovers a half-painted page. The files live in
+// public/festivals/<slug>/preloader/ (the backdrops are size-optimised WebP).
+const IMAGE_PRELOADERS = {
+  dussehra: {
+    bgDesktop: '/festivals/dussehra/preloader/bg-desktop.webp',
+    bgMobile: '/festivals/dussehra/preloader/bg-mobile.webp',
+    logo: '/festivals/dussehra/preloader/logo.webp',
+    readyImages: ['/hero pics/Dussehra-1882x836.webp'],
+  },
+};
 
 // A purely decorative overlay must never be able to take the site down: if its
 // chunk fails to load (offline, stale deploy) or it throws while drawing, drop
@@ -22,11 +32,10 @@ class PreloaderBoundary extends Component {
 
 // A genuinely first-time visitor has no cached festival yet, so the
 // synchronous check can't tell "show" from "skip" - ask the live endpoint
-// directly, but only wait this long: it's the exact visitor "show
-// immediately" matters most for, so a slow/failed check must give up
-// quickly rather than popping the whole overlay in long after the real
-// page has already settled.
-const LIVE_CHECK_TIMEOUT_MS = 700;
+// directly. index.html has already painted the dark placeholder for exactly this
+// visitor (so they never see a blank page that suddenly turns dark); this only
+// bounds how long that placeholder may wait for the answer before giving up.
+const LIVE_CHECK_TIMEOUT_MS = 1500;
 
 /**
  * Picks and mounts the active festival's full-screen preloader.
@@ -39,7 +48,9 @@ const LIVE_CHECK_TIMEOUT_MS = 700;
 export default function Preloader() {
   const [decision] = useState(preloaderDecision);
   const [festival, setFestival] = useState(decision.call === 'show' ? decision.festival : null);
-  const [variant] = useState(previewVariant);
+  const [forced] = useState(forcePreloader);
+  // True while a first-time visitor's live-festival answer is still pending.
+  const [checking, setChecking] = useState(decision.call === 'unknown');
 
   // First-time visitor: "unknown" until the live endpoint answers. If it names
   // a festival with a preloader in time, activate a little later than a
@@ -54,39 +65,42 @@ export default function Preloader() {
     ])
       .then((live) => {
         if (cancelled || !live) return;
-        try { if (sessionStorage.getItem(SHOWN_KEY) && !variant) return; } catch { /* ignore */ }
+        try { if (sessionStorage.getItem(SHOWN_KEY) && !forced) return; } catch { /* ignore */ }
         setFestival(live);
       })
-      .catch(() => { /* stay hidden - same as any other "couldn't tell" case */ });
+      .catch(() => { /* stay hidden - same as any other "couldn't tell" case */ })
+      .finally(() => { if (!cancelled) setChecking(false); });
     return () => { cancelled = true; };
-  }, [decision.call, variant]);
+  }, [decision.call, forced]);
 
-  // index.html's inline script only ever shows #wp-preboot when it made the
-  // same "festival with a preloader, not yet played" call this component just
-  // made from React state - but on the (overwhelmingly more common) Default
-  // path it's still sitting in the DOM hidden. Clear it whenever nothing is
-  // going to preload so no visitor carries a dead node for the page's life.
+  // index.html shows the dark #wp-preboot placeholder (and holds the page's
+  // scroll-in animations) whenever a preloader is - or, for a first-time visitor,
+  // might be - about to play. Once it is clear that none will, take it away
+  // and let the page go. While the answer is pending, leave it up.
   useEffect(() => {
-    if (!festival) document.getElementById('wp-preboot')?.remove();
-  }, [festival]);
+    if (festival || checking) return;
+    document.getElementById('wp-preboot')?.remove();
+    document.documentElement.classList.remove('wp-preloading');
+    window.dispatchEvent(new Event('wp:preloader-release'));
+  }, [festival, checking]);
 
   const done = useCallback(() => setFestival(null), []);
 
-  if (festival && variant === 'a') {
+  const picture = festival ? IMAGE_PRELOADERS[festival] : null;
+  if (picture) {
     return (
       <PreloaderBoundary onFail={done}>
         <Suspense fallback={null}>
-          <BrandPreloader festival={festival} onDone={done} />
+          <ImagePreloader config={picture} onDone={done} />
         </Suspense>
       </PreloaderBoundary>
     );
   }
-  if (festival === 'diwali') return <DiwaliPreloader onDone={done} />;
-  if (festival === 'dussehra') {
+  if (festival === 'diwali') {
     return (
       <PreloaderBoundary onFail={done}>
         <Suspense fallback={null}>
-          <DussehraPreloader onDone={done} />
+          <DiwaliPreloader onDone={done} />
         </Suspense>
       </PreloaderBoundary>
     );

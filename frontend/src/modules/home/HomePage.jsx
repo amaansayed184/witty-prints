@@ -18,7 +18,7 @@ export default function HomePage() {
     <div className="space-y-12 pb-12 relative">
       
       {/* 1. Hero Spotlight Banner - already on screen at load, so no scroll-in animation */}
-      <div data-no-scroll-anim>
+      <div data-no-scroll-anim className="hero-reveal">
         <HeroSlider />
       </div>
 

@@ -11,23 +11,22 @@ const CACHE_KEY = 'wp_festival_v1';
 const PREVIEW_KEY = 'wp_festival_preview';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-// Festivals that have a full-screen preloader built. Everything else (and
-// Default) never shows one.
-// SWITCHED OFF for now (user's call, 2026-10-): the Diwali and Dussehra preloaders
-// are built and kept, just not shown. To bring them back, restore
-// ['diwali', 'dussehra'] here AND the BACKGROUNDS entries in index.html.
-export const PRELOADER_FESTIVALS = [];
+// Festivals that currently show a full-screen preloader. Everything else (and
+// Default) never shows one. Dussehra uses the picture preloader
+// (ImagePreloader.jsx). Diwali's older canvas preloader (DiwaliPreloader.jsx)
+// is kept but switched off: to bring it back, add 'diwali' here AND give it an
+// entry in index.html's PRELOADERS (its instant-paint placeholder).
+export const PRELOADER_FESTIVALS = ['dussehra'];
 export const hasPreloader = (slug) => PRELOADER_FESTIVALS.includes(slug);
 
-// `?preloader=a` previews the calm "brand and glow" preloader instead of the
-// festival's illustrated scene. It's a preview link: it also ignores the
-// once-per-session rule so the same link can be opened again and again.
-// (index.html carries a hand-kept copy of this check.)
-export function previewVariant() {
+// `?preloader=replay` forces the preloader to play again even though it already
+// played this session - handy for previewing it. (index.html carries a
+// hand-kept copy of this check.)
+export function forcePreloader() {
   try {
-    return new URLSearchParams(window.location.search).get('preloader') === 'a' ? 'a' : null;
+    return new URLSearchParams(window.location.search).get('preloader') === 'replay';
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -46,15 +45,17 @@ export function preloaderDecision() {
   // No festival has a preloader right now: skip, without the live-festival lookup.
   if (PRELOADER_FESTIVALS.length === 0) return { call: 'skip', festival: null };
   try {
-    if (sessionStorage.getItem(SHOWN_KEY) && !previewVariant()) return { call: 'skip', festival: null };
+    if (sessionStorage.getItem(SHOWN_KEY) && !forcePreloader()) return { call: 'skip', festival: null };
 
     const q = new URLSearchParams(window.location.search).get('festival');
     if (q === 'off' || q === 'exit') return { call: 'skip', festival: null };
     if (hasPreloader(q)) return { call: 'show', festival: q };
+    if (q) return { call: 'skip', festival: null };   // previewing a festival that has no preloader
 
     const preview = sessionStorage.getItem(PREVIEW_KEY);
     if (preview === 'off') return { call: 'skip', festival: null };
     if (hasPreloader(preview)) return { call: 'show', festival: preview };
+    if (preview) return { call: 'skip', festival: null };
 
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return { call: 'unknown', festival: null };

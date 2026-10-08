@@ -46,20 +46,34 @@ export default function useScrollTriggers(rootRef, { enabled = true } = {}) {
       el.addEventListener('animationend', (e) => { if (e.target === el) clean(el); }, { once: true });
     };
 
+    // While a full-screen preloader covers the page (html.wp-preloading), nothing
+    // is revealed: the elements wait, hidden, and play together the moment the
+    // preloader starts to dissolve ('wp:preloader-release'), so the page animates
+    // in as it is uncovered rather than finishing unseen behind it.
+    const html = document.documentElement;
+    const waiting = new Set();
     const io = new IntersectionObserver((entries) => {
+      if (html.classList.contains('wp-preloading')) return;   // re-checked on release
       entries.forEach((e) => {
         if (!e.isIntersecting) return;
         io.unobserve(e.target);
+        waiting.delete(e.target);
         e.target.classList.remove('scroll-trigger--offscreen');
         settle(e.target);
       });
     }, { rootMargin: '0px 0px -50px 0px' });
+    const onRelease = () => {
+      // Observing again makes the observer report each element's current state.
+      waiting.forEach((el) => { io.unobserve(el); io.observe(el); });
+    };
+    window.addEventListener('wp:preloader-release', onRelease);
 
     const mark = (el, order = 0) => {
       if (seen.has(el)) return;
       seen.add(el);
       if (order) el.style.setProperty('--animation-order', String(order));
       el.classList.add('scroll-trigger', 'scroll-trigger--offscreen');
+      waiting.add(el);
       io.observe(el);
     };
 
@@ -98,6 +112,7 @@ export default function useScrollTriggers(rootRef, { enabled = true } = {}) {
     mo.observe(root, { childList: true, subtree: true });
 
     return () => {
+      window.removeEventListener('wp:preloader-release', onRelease);
       mo.disconnect();
       cancelAnimationFrame(raf);
       io.disconnect();

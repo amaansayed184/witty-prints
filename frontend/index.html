@@ -46,20 +46,21 @@
        or pay for any of this). Each festival gets its own opening background.
        The preloader removes this node the instant its own canvas is ready to
        paint. -->
-  <div id="wp-preboot" style="display:none;position:fixed;inset:0;z-index:2147483647;"></div>
+  <div id="wp-preboot" style="display:none;position:fixed;inset:0;z-index:2147483647;background:#1a0503;"></div>
   <script>
     (function () {
       try {
-        // ?preloader=a is a preview link: it ignores once-per-session (see shouldShow.js).
-        var brand = new URLSearchParams(location.search).get('preloader') === 'a';
-        if (sessionStorage.getItem('wp_preloader_shown_v1') && !brand) return;
-        // Preloaders are switched off for now, so there is no instant-paint
-        // placeholder for any festival. To bring them back, restore:
-        //   diwali:   'radial-gradient(ellipse at 50% 40%, #65171f 0%, #31000a 48%, #110103 100%)'
-        //   dussehra: 'linear-gradient(180deg,#2a2651 0%,#652b63 42%,#c35c3d 66%,#dd9c53 78%,#dd9c53 100%)'
-        // (and PRELOADER_FESTIVALS in src/preloader/shouldShow.js).
-        var BACKGROUNDS = {};
-        var known = function (s) { return typeof s === 'string' && Object.prototype.hasOwnProperty.call(BACKGROUNDS, s); };
+        // Same decision src/preloader/shouldShow.js makes, kept in sync by hand.
+        // ?preloader=replay plays it again even though it already ran this session.
+        var force = new URLSearchParams(location.search).get('preloader') === 'replay';
+        if (sessionStorage.getItem('wp_preloader_shown_v1') && !force) return;
+        // Festivals with a picture preloader -> the backdrop to start fetching now.
+        // (Diwali's older canvas preloader is switched off; to bring it back add it
+        // here and to PRELOADER_FESTIVALS in src/preloader/shouldShow.js.)
+        var PRELOADERS = {
+          dussehra: { desktop: '/festivals/dussehra/preloader/bg-desktop.webp', mobile: '/festivals/dussehra/preloader/bg-mobile.webp' }
+        };
+        var known = function (s) { return typeof s === 'string' && Object.prototype.hasOwnProperty.call(PRELOADERS, s); };
         var q = new URLSearchParams(location.search).get('festival');
         if (q === 'off' || q === 'exit') return;
         var festival = known(q) ? q : null;
@@ -72,15 +73,37 @@
           var cached = JSON.parse(localStorage.getItem('wp_festival_v1') || 'null');
           if (cached && known(cached.festival) && Date.now() - cached.at < 86400000) festival = cached.festival;
         }
-        if (!festival) return;
+        if (!festival) {
+          // First-time visitor (no saved festival, or it has aged out): we cannot
+          // know yet whether a preloader will play. Assume it will - the dark
+          // placeholder is far less jarring than a blank page that suddenly turns
+          // dark - and src/preloader/Preloader.jsx removes it once the live
+          // festival says otherwise. A valid saved festival WITHOUT a preloader
+          // still skips everything, as before.
+          // An explicit preview of some other festival (?festival=diwali, or one saved
+          // for this tab) is a definite 'no preloader', not an unknown.
+          if (q || preview) return;
+          var saved = JSON.parse(localStorage.getItem('wp_festival_v1') || 'null');
+          if (saved && Date.now() - saved.at < 86400000) return;
+          for (var k in PRELOADERS) { if (Object.prototype.hasOwnProperty.call(PRELOADERS, k)) { festival = k; break; } }
+          if (!festival) return;
+        }
         var el = document.getElementById('wp-preboot');
-        // Same gradient as .wpb-root in preloader/BrandPreloader.css.
-        el.style.background = brand ? 'radial-gradient(ellipse at 50% 42%, #fff1d6 0%, #fff8ec 55%, #fffbf4 100%)' : BACKGROUNDS[festival];
         el.style.display = 'block';
-        var link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap';
-        document.head.appendChild(link);
+        // Hold the page's own scroll-in animations until the preloader lifts, so they
+        // play as it dissolves instead of finishing unseen behind it.
+        document.documentElement.classList.add('wp-preloading');
+        var pic = document.createElement('link');
+        pic.rel = 'preload';
+        pic.as = 'image';
+        pic.href = matchMedia('(min-aspect-ratio: 1/1)').matches ? PRELOADERS[festival].desktop : PRELOADERS[festival].mobile;
+        document.head.appendChild(pic);
+        // Failsafe: whatever happens to the preloader, never leave the page covered or held.
+        setTimeout(function () {
+          document.documentElement.classList.remove('wp-preloading');
+          window.dispatchEvent(new Event('wp:preloader-release'));
+          var p = document.getElementById('wp-preboot'); if (p) p.remove();
+        }, 15000);
       } catch (e) { /* private mode / blocked storage - just skip the placeholder */ }
     })();
   </script>
