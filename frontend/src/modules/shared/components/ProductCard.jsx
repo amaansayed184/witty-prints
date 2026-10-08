@@ -61,7 +61,7 @@ export default function ProductCard({
 
   return (
     <div 
-      className={`group bg-white border border-zinc-200/60 rounded-[16px] shadow-sm hover:shadow-md transition-all duration-300 flex flex-col relative overflow-hidden select-none ${className}`}
+      className={`group bg-white border border-zinc-200/60 rounded-[16px] shadow-sm hover:shadow-md active:scale-[0.985] transition-all duration-300 flex flex-col relative overflow-hidden select-none ${className}`}
     >
       {/* Product Image Section */}
       <div className="w-full aspect-square relative overflow-hidden bg-[#eaeaea] flex items-center justify-center rounded-t-[16px]">

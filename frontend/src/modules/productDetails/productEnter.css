@@ -1,0 +1,16 @@
+/* Entrance for the product page: when a product opens, the photo gallery eases in
+   (a touch of rise + scale) and the details follow a beat later. Plain CSS on
+   the two main columns, so it behaves the same on phone and laptop and costs
+   nothing at runtime. Transform/opacity only. `backwards` fill means nothing is
+   left applied afterwards (no lingering transform that could trap the sticky
+   gallery or the fixed buy bar). Not applied for reduced-motion. */
+@keyframes pdp-gallery-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.975); }
+}
+@keyframes pdp-info-in {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pdp-in-gallery { animation: pdp-gallery-in 0.5s cubic-bezier(0, 0, 0.3, 1) backwards; }
+  .pdp-in-info { animation: pdp-info-in 0.5s cubic-bezier(0, 0, 0.3, 1) 0.08s backwards; }
+}

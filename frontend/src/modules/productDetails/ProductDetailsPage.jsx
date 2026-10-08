@@ -11,6 +11,7 @@ import productService from '../../services/product.service';
 import { useNavigationStore } from '../shared/store/navigationStore';
 import { accountAPI, uploadAPI } from '../../services/api';
 import { recordProductView } from '../shared/utils/recentlyViewed';
+import './productEnter.css';
 
 const PHOTO_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PHOTO_MAX_SIZE = 10 * 1024 * 1024; // 10MB — must match backend PHOTO_MAX_SIZE in api.js
@@ -228,7 +229,7 @@ export default function ProductDetailsPage() {
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
 
           {/* ─── Left Column: Sticky Product Gallery ─── */}
-          <div className="w-full lg:w-[48%] lg:sticky lg:top-24 lg:self-start">
+          <div className="pdp-in-gallery w-full lg:w-[48%] lg:sticky lg:top-24 lg:self-start">
             {selectedColor && (
               <ProductGallery
                 images={selectedColor.galleryImages}
@@ -239,7 +240,7 @@ export default function ProductDetailsPage() {
           </div>
 
           {/* ─── Right Column: All product content (scrolls normally) ─── */}
-          <div className="w-full lg:w-[52%] flex flex-col gap-8">
+          <div className="pdp-in-info w-full lg:w-[52%] flex flex-col gap-8">
 
             {/* Product variations, options, customization & CTA */}
             <ProductInfo
