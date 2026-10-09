@@ -128,7 +128,25 @@ export default function VideoPreloader({ config, onDone }) {
     // ── video events ──
     // Freeze the video on its (bright) frame: it must not carry on darkening under the dissolve,
     // or while we wait for the page to be ready.
+    // Some phones flash a black frame when a playing/paused <video> sits inside an element whose
+    // opacity is animated. So the frame is also copied onto a canvas laid over the video: the
+    // dissolve then fades a plain still picture, which cannot flash black.
+    let frozen = false;
+    const freezeFrame = () => {
+      if (frozen || !video || !video.videoWidth || video.readyState < 2) return;
+      frozen = true;
+      try {
+        const c = document.createElement('canvas');
+        c.width = video.videoWidth;
+        c.height = video.videoHeight;
+        c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+        c.setAttribute('aria-hidden', 'true');
+        c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block';
+        video.after(c);
+      } catch { /* the paused video frame stays as the fallback */ }
+    };
     const markMediaDone = () => {
+      freezeFrame();
       try { video?.pause(); } catch { /* ignore */ }
       mediaDone = true;
       go();
