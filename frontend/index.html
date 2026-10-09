@@ -53,17 +53,24 @@
         // Same decision src/preloader/shouldShow.js makes, kept in sync by hand.
         // ?preloader=replay plays it again even though it already ran this session.
         var pv = new URLSearchParams(location.search).get('preloader');
-        var force = pv === 'replay' || pv === 'logo' || pv === 'bar';
+        var force = pv === 'replay' || pv === 'video' || pv === 'logo' || pv === 'bar';
         if (sessionStorage.getItem('wp_preloader_shown_v1') && !force) return;
         // Festivals with a picture preloader -> the backdrop to start fetching now.
         // (Diwali's older canvas preloader is switched off; to bring it back add it
         // here and to PRELOADER_FESTIVALS in src/preloader/shouldShow.js.)
-        // ?preloader=logo|bar previews a specific design (it also replays).
+        // ?preloader=video|logo|bar previews a specific design (it also replays).
         var PRELOADERS = {
           dussehra: {
-            defaultVariant: 'logo',
+            defaultVariant: 'video',
             hero: '/hero pics/Dussehra-1882x836.webp',
             variants: {
+              // The theme video, compressed from the originals (~1 MB each). The first frame
+              // is also the poster, so the hand-over from picture to motion is invisible.
+              video: {
+                type: 'video', color: '#7304d1',
+                posterDesktop: '/festivals/dussehra/preloader/poster-desktop-v1.webp', posterMobile: '/festivals/dussehra/preloader/poster-mobile-v1.webp',
+                videoDesktop: '/festivals/dussehra/preloader/theme-desktop-v1.mp4', videoMobile: '/festivals/dussehra/preloader/theme-mobile-v1.mp4'
+              },
               logo: { color: '#3a0805', desktop: '/festivals/dussehra/preloader/logo-bg-desktop.webp', mobile: '/festivals/dussehra/preloader/logo-bg-mobile.webp', logo: '/festivals/dussehra/preloader/logo.webp' },
               bar: { color: '#1a0503', desktop: '/festivals/dussehra/preloader/bg-desktop.webp', mobile: '/festivals/dussehra/preloader/bg-mobile.webp', logo: '/festivals/dussehra/preloader/logo.webp' }
             }
@@ -100,15 +107,57 @@
         var el = document.getElementById('wp-preboot');
         var cfg = PRELOADERS[festival];
         var v = cfg.variants[pv] || cfg.variants[cfg.defaultVariant];
-        el.style.background = v.color;
+        var landscape = matchMedia('(min-aspect-ratio: 1/1)').matches;
+        var preload = function (href, media) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = href; if (media) l.media = media; document.head.appendChild(l); };
+        if (v.type === 'video') {
+          // Build the video here, not in the app: it starts downloading and playing at the
+          // very first moment (the app only has to adopt it later). Reduced motion and
+          // Save-Data / 2G get the still poster only, with no video download.
+          var poster = landscape ? v.posterDesktop : v.posterMobile;
+          el.style.background = v.color + ' url(' + poster + ') center / cover no-repeat';
+          var conn = navigator.connection;
+          var still = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')));
+          preload(poster);
+          if (!still) {
+            var vid = document.createElement('video');
+            vid.muted = true; vid.defaultMuted = true; vid.playsInline = true; vid.autoplay = true; vid.preload = 'auto';
+            vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('aria-hidden', 'true');
+            vid.disablePictureInPicture = true;
+            vid.poster = poster;
+            vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:transparent';
+            var src = landscape ? v.videoDesktop : v.videoMobile;
+            vid.dataset.state = 'loading';
+            var begin = function () {
+              var p = vid.play();
+              if (p && p.then) { p.then(function () { vid.dataset.state = 'playing'; }, function () { vid.dataset.state = 'blocked'; }); }
+            };
+            el.appendChild(vid);
+            // Download the whole video FIRST, at high priority, then play it from memory.
+            // Streaming it normally lets the page's dozens of images starve it of bandwidth
+            // on a phone connection, and it stalls halfway. The poster covers the (short)
+            // wait, and the video's first seconds are nearly still anyway.
+            // The app (src/main.jsx) waits for this to settle before it starts, so the video
+            // has the connection to itself and the site then loads behind it while it plays.
+            var settle;
+            window.__wpVideoReady = new Promise(function (resolve) { settle = resolve; });
+            if (window.fetch && window.URL && URL.createObjectURL) {
+              fetch(src, { priority: 'high' }).then(function (r) { if (!r.ok) throw new Error('video ' + r.status); return r.blob(); })
+                .then(function (b) { vid.src = URL.createObjectURL(b); begin(); settle(); })
+                .catch(function () { vid.src = src; begin(); settle(); });
+            } else {
+              vid.src = src; begin(); settle();
+            }
+          }
+        } else {
+          el.style.background = v.color;
+          preload(v.desktop, '(min-aspect-ratio: 1/1)');
+          preload(v.mobile, 'not all and (min-aspect-ratio: 1/1)');
+          preload(v.logo);
+        }
         el.style.display = 'block';
         // Hold the page's own scroll-in animations until the preloader lifts, so they
         // play as it dissolves instead of finishing unseen behind it.
         document.documentElement.classList.add('wp-preloading');
-        var preload = function (href, media) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = href; if (media) l.media = media; document.head.appendChild(l); };
-        preload(v.desktop, '(min-aspect-ratio: 1/1)');
-        preload(v.mobile, 'not all and (min-aspect-ratio: 1/1)');
-        preload(v.logo);
         // The homepage banner under the overlay: the preloader waits for it, so fetch it now.
         if (location.pathname === '/') preload(cfg.hero);
         // Failsafe: whatever happens to the preloader, never leave the page covered or held.
@@ -116,7 +165,7 @@
           document.documentElement.classList.remove('wp-preloading');
           window.dispatchEvent(new Event('wp:preloader-release'));
           var p = document.getElementById('wp-preboot'); if (p) p.remove();
-        }, 15000);
+        }, 25000);
       } catch (e) { /* private mode / blocked storage - just skip the placeholder */ }
     })();
   </script>

@@ -1,0 +1,8 @@
+/* Video preloader (the theme video). The full-screen element itself - background
+   colour, poster picture and the <video> - is created by index.html's inline script
+   so playback starts the instant the page opens, long before the app has loaded.
+   This stylesheet only covers what the app adds on top: the Skip button. */
+#wp-preboot .wpv-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:2;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(20,0,40,.42);color:#fff;font:600 14px/1 system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;opacity:0;animation:wpvSkipIn .5s ease 1.2s forwards;-webkit-tap-highlight-color:transparent}
+#wp-preboot .wpv-skip:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@keyframes wpvSkipIn{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#wp-preboot .wpv-skip{animation-duration:.01s}}

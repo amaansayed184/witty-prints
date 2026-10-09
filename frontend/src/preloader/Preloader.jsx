@@ -1,28 +1,30 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { preloaderDecision, hasPreloader, forcePreloader, preloaderVariant, SHOWN_KEY } from './shouldShow';
 import apiRequest from '../services/api';
-import LogoPreloader from './LogoPreloader';
+import VideoPreloader from './VideoPreloader';
 import './handoff.css';
 
-// The default (logo) preloader is tiny and is the first thing a visitor sees, so it
-// ships in the main bundle (a lazy chunk would add a network round trip before the
-// first frame). The earlier bar + percentage version and Diwali's older canvas one
-// are their own chunks, only fetched when used.
+// The default (video) preloader is tiny and is the first thing a visitor sees, so it
+// ships in the main bundle (a lazy chunk would add a network round trip before it can
+// take over). The other designs and Diwali's older canvas one are their own chunks,
+// only fetched when used.
+const LogoPreloader = lazy(() => import('./LogoPreloader'));
 const ImagePreloader = lazy(() => import('./ImagePreloader'));
 const DiwaliPreloader = lazy(() => import('./DiwaliPreloader'));
 
-// Festivals with a picture preloader, and its pictures. Two designs are kept side by
-// side while one is chosen: `logo` (no bar, shine across the letters) and `bar`
-// (loading bar + %). `defaultVariant` is what visitors get; `?preloader=logo|bar`
-// previews either. `readyImages` are the homepage banner(s) under the overlay: the
+// Festivals with a full-screen preloader, and its media. Three designs are kept side
+// by side while one is chosen: `video` (the theme video), `logo` (no bar, shine across
+// the letters) and `bar` (loading bar + %). `defaultVariant` is what visitors get;
+// `?preloader=video|logo|bar` previews any. `readyImages` are the homepage banner(s) under the overlay: the
 // preloader waits for them so lifting it never uncovers a half-painted page.
 // Files live in public/festivals/<slug>/preloader/ (backdrops are optimised WebP).
 // index.html has a matching table (PRELOADERS) - keep them in step.
 const FOLDER = '/festivals/dussehra/preloader';
 const PICTURE_PRELOADERS = {
   dussehra: {
-    defaultVariant: 'logo',
+    defaultVariant: 'video',
     variants: {
+      video: { Component: VideoPreloader, config: {} },   // its media is built by index.html (see PRELOADERS there)
       logo: { Component: LogoPreloader, config: { bgDesktop: `${FOLDER}/logo-bg-desktop.webp`, bgMobile: `${FOLDER}/logo-bg-mobile.webp`, logo: `${FOLDER}/logo.webp` } },
       bar: { Component: ImagePreloader, config: { bgDesktop: `${FOLDER}/bg-desktop.webp`, bgMobile: `${FOLDER}/bg-mobile.webp`, logo: `${FOLDER}/logo.webp` } },
     },

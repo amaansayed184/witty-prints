@@ -25,15 +25,25 @@ window.addEventListener('vite:preloadError', () => {
   window.location.reload()
 })
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <HelmetProvider>
-      <ErrorBoundary>
-        <Preloader />
-        <FestivalProvider>
-          <App />
-        </FestivalProvider>
-      </ErrorBoundary>
-    </HelmetProvider>
-  </StrictMode>,
-)
+// While the theme-video preloader is still downloading its video (index.html starts
+// that), hold the app back for a moment (4s at most): the video then has the whole
+// connection and starts sooner, and the site loads behind it while it plays. Without
+// this, the app's dozens of image requests starve the video on a phone connection.
+const holdForVideo = window.__wpVideoReady
+  ? Promise.race([window.__wpVideoReady, new Promise((resolve) => setTimeout(resolve, 4000))])
+  : Promise.resolve()
+
+holdForVideo.then(() => {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <HelmetProvider>
+        <ErrorBoundary>
+          <Preloader />
+          <FestivalProvider>
+            <App />
+          </FestivalProvider>
+        </ErrorBoundary>
+      </HelmetProvider>
+    </StrictMode>,
+  )
+})

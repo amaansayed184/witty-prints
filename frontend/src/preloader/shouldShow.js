@@ -21,12 +21,13 @@ export const hasPreloader = (slug) => PRELOADER_FESTIVALS.includes(slug);
 
 // Preview switches (index.html carries a hand-kept copy of this logic):
 //   ?preloader=replay  play the default preloader again even though it already played
+//   ?preloader=video   play the theme video preloader (the default) - also replays
 //   ?preloader=logo    play the logo preloader (no bar)         - also replays
 //   ?preloader=bar     play the earlier bar + percentage one    - also replays
 export function preloaderVariant() {
   try {
     const v = new URLSearchParams(window.location.search).get('preloader');
-    return v === 'logo' || v === 'bar' ? v : null;
+    return v === 'video' || v === 'logo' || v === 'bar' ? v : null;
   } catch {
     return null;
   }
