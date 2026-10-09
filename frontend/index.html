@@ -69,6 +69,10 @@
             // Two quality tiers of the same video: full quality (~3.8 MB each, crf 18) for good
             // connections, and a light one (~1 MB) for slow ones.
             videoDesktopHq: '/festivals/dussehra/preloader/theme-desktop-hq-v2.mp4', videoMobileHq: '/festivals/dussehra/preloader/theme-mobile-hq-v2.mp4',
+            // Phones (not iPhones): a WebM with a transparency (alpha) channel. It is opaque for ~6.5s,
+            // then fades itself out over the last ~1.5s, revealing the live site under it - so it
+            // needs no overlay fade of its own. iPhones cannot play VP9 alpha and use the MP4s.
+            videoMobileAlpha: '/festivals/dussehra/preloader/theme-mobile-alpha-v3.webm',
             videoDesktop: '/festivals/dussehra/preloader/theme-desktop-v1.mp4', videoMobile: '/festivals/dussehra/preloader/theme-mobile-v1.mp4'
           }
         };
@@ -122,7 +126,21 @@
             vid.poster = poster;
             vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:transparent';
             var lite = landscape ? v.videoDesktop : v.videoMobile;
-            var hq = landscape ? v.videoDesktopHq : v.videoMobileHq;
+            var ua = navigator.userAgent;
+            var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (/Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Android|Edg|OPR|Firefox/.test(ua));
+            var alphaOk = !landscape && !!v.videoMobileAlpha && !apple && !!vid.canPlayType('video/webm; codecs="vp9"');
+            var hq = alphaOk ? v.videoMobileAlpha : (landscape ? v.videoDesktopHq : v.videoMobileHq);
+            var blobType = alphaOk ? 'video/webm' : 'video/mp4';
+            // 'alpha': the video carries its own fade-out (see VideoPreloader.jsx); 'opaque': the usual dissolve.
+            vid.dataset.mode = alphaOk ? 'alpha' : 'opaque';
+            if (alphaOk) {
+              // The overlay's purple backdrop would show through the video's transparent end, so drop it
+              // once the first real frame is on screen (until then it, with the poster, covers the page).
+              var clear = function () { el.style.background = 'transparent'; };
+              vid.addEventListener('playing', function () {
+                if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(clear); else setTimeout(clear, 120);
+              }, { once: true });
+            }
             vid.dataset.state = 'loading';
             var begin = function () {
               var p = vid.play();
@@ -134,12 +152,15 @@
             var settle;
             window.__wpVideoReady = new Promise(function (resolve) { settle = resolve; });
             var ready = function (blob, quality) { vid.dataset.quality = quality; vid.src = URL.createObjectURL(blob); begin(); settle(); };
-            var plain = function () { vid.dataset.quality = 'lite'; vid.src = lite; begin(); settle(); };
+            // The light fallback is the opaque MP4: the video's own fade-out is not in it.
+            var plain = function () { vid.dataset.quality = 'lite'; vid.dataset.mode = 'opaque'; el.style.background = v.color + ' url(' + poster + ') center / cover no-repeat'; vid.src = lite; begin(); settle(); };
             // Download the WHOLE video first, at high priority, then play it from memory:
             // streaming it lets the page's dozens of images starve it on a phone connection and
             // it stalls halfway. The poster covers the wait, and the video's first seconds are
             // nearly still anyway.
             var fetchLite = function () {
+              vid.dataset.mode = 'opaque';
+              el.style.background = v.color + ' url(' + poster + ') center / cover no-repeat';
               fetch(lite, { priority: 'high' }).then(function (r) { if (!r.ok) throw new Error('video ' + r.status); return r.blob(); })
                 .then(function (b) { ready(b, 'lite'); }, plain);
             };
@@ -160,7 +181,7 @@
                 var reader = r.body.getReader(), parts = [];
                 var pump = function () {
                   return reader.read().then(function (d) {
-                    if (d.done) return new Blob(parts, { type: 'video/mp4' });
+                    if (d.done) return new Blob(parts, { type: blobType });
                     parts.push(d.value); got += d.value.length; return pump();
                   });
                 };

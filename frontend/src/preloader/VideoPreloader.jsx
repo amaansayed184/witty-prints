@@ -25,6 +25,10 @@ import './VideoPreloader.css';
 // into the site must start while it is still bright, or the visitor sees a black screen
 // and then the site. (If the video file is replaced, re-check where its fade-out starts.)
 const DISSOLVE_BEFORE_END_S = 1.45;
+// 'alpha' mode (phones): the video is a WebM with a transparency channel that fades itself out
+// from ~6.5s of 8s, so the live site shows through it. Nothing else fades: the page is released
+// a touch before that, and the overlay is simply removed when the video ends.
+const ALPHA_RELEASE_S = 6.2;
 const START_WATCHDOG_MS = 9000;   // video still has not started (slow connection) -> poster only
 const STILL_MS = 2200;            // how long the poster alone is shown
 const HARD_CAP_MS = 14000;        // absolute limit, whatever happens
@@ -152,19 +156,37 @@ export default function VideoPreloader({ config, onDone }) {
       go();
     };
     const onPlaying = () => { started = true; };
+    const alphaMode = () => video?.dataset.mode === 'alpha';
+    // Alpha mode: let the page's own animations start as the video begins to fade, hand the screen
+    // back (clicks, scrolling) and hide Skip - the rest of the fade is the video's own.
+    const alphaRelease = () => {
+      hideSkip();
+      boot.style.pointerEvents = 'none';
+      html.style.overflow = prevOverflow;
+      releasePage();
+    };
     const onTime = () => {
+      if (alphaMode()) {
+        if (video.currentTime >= ALPHA_RELEASE_S && isReady()) alphaRelease();
+        return;
+      }
       if (video.duration && video.duration - video.currentTime <= DISSOLVE_BEFORE_END_S) markMediaDone();
+    };
+    // The video ended. Alpha mode: its last frames are fully transparent, so just remove the overlay.
+    const onEnded = () => {
+      if (alphaMode()) { fin = true; clearInterval(poll); alphaRelease(); remove(); return; }
+      markMediaDone();
     };
     const fallbackToStill = () => { stillQueued = true; later(markMediaDone, Math.max(0, STILL_MS - (performance.now() - mountedAt))); };
     if (video) {
       video.addEventListener('playing', onPlaying);
       video.addEventListener('timeupdate', onTime);
-      video.addEventListener('ended', markMediaDone);
+      video.addEventListener('ended', onEnded);
       video.addEventListener('error', fallbackToStill);
       // Autoplay blocked (e.g. iOS Low Power Mode) or the connection is too slow to start:
       // keep the poster up for a moment and carry on - never wait on the video forever.
       later(() => { if (!started && !isPlaying() && !mediaDone && !stillQueued) { stillQueued = true; fallbackToStill(); } }, START_WATCHDOG_MS);
-      if (video.ended) markMediaDone();
+      if (video.ended) onEnded();
     } else {
       fallbackToStill();
     }
@@ -195,7 +217,7 @@ export default function VideoPreloader({ config, onDone }) {
       if (video) {
         video.removeEventListener('playing', onPlaying);
         video.removeEventListener('timeupdate', onTime);
-        video.removeEventListener('ended', markMediaDone);
+        video.removeEventListener('ended', onEnded);
         video.removeEventListener('error', fallbackToStill);
         try { video.pause(); } catch { /* ignore */ }
       }
