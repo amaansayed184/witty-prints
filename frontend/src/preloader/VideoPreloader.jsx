@@ -14,14 +14,17 @@ import './VideoPreloader.css';
 // under the overlay: it will not lift until they have decoded, so it never uncovers a
 // half-painted page. Mounted by ./Preloader.jsx; `onDone` tells it to unmount.
 //
-// Normal: the video plays to (nearly) its end -> dissolve starts DISSOLVE_BEFORE_END_S
-//   before the last frame, while the video is itself fading out, so there is no dead
-//   black hold between video and site.
+// Normal: the video plays until just before it fades to black -> the dissolve starts
+//   DISSOLVE_BEFORE_END_S before its last frame, on a still-bright frame, so there is no
+//   black screen between the video and the site.
 // No video (reduced motion, Save-Data / 2G, autoplay blocked, or the file fails): the
 //   poster picture stays up for STILL_MS, then the same dissolve.
 // Never traps anyone: a tap/key/Skip button ends it; HARD_CAP_MS is the absolute limit.
 
-const DISSOLVE_BEFORE_END_S = 0.5;
+// This video holds full brightness until ~6.7s of its 8s, then fades to black. The dissolve
+// into the site must start while it is still bright, or the visitor sees a black screen
+// and then the site. (If the video file is replaced, re-check where its fade-out starts.)
+const DISSOLVE_BEFORE_END_S = 1.45;
 const START_WATCHDOG_MS = 9000;   // video still has not started (slow connection) -> poster only
 const STILL_MS = 2200;            // how long the poster alone is shown
 const HARD_CAP_MS = 14000;        // absolute limit, whatever happens
@@ -123,7 +126,13 @@ export default function VideoPreloader({ config, onDone }) {
     poll = setInterval(go, 100);
 
     // ── video events ──
-    const markMediaDone = () => { mediaDone = true; go(); };
+    // Freeze the video on its (bright) frame: it must not carry on darkening under the dissolve,
+    // or while we wait for the page to be ready.
+    const markMediaDone = () => {
+      try { video?.pause(); } catch { /* ignore */ }
+      mediaDone = true;
+      go();
+    };
     const onPlaying = () => { started = true; };
     const onTime = () => {
       if (video.duration && video.duration - video.currentTime <= DISSOLVE_BEFORE_END_S) markMediaDone();
