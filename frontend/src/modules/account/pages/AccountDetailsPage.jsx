@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Check, AlertCircle } from 'lucide-react';
 import AccountFormInput from '../components/AccountFormInput';
-import PasswordRequirementsChecklist, { isPasswordValid } from '../../shared/components/PasswordRequirementsChecklist';
+import PasswordRequirementsChecklist from '../../shared/components/PasswordRequirementsChecklist';
+import { isPasswordValid } from '../../shared/components/passwordRules';
 import { accountAPI, authAPI } from '../../../services/api';
 import { useNavigationStore } from '../../shared/store/navigationStore';
 

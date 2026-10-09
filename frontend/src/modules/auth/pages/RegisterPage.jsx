@@ -3,7 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useNavigationStore } from '../../shared/store/navigationStore';
 import { authAPI } from '../../../services/api';
 import AccountPageBanner from '../../account/components/AccountPageBanner';
-import PasswordRequirementsChecklist, { isPasswordValid } from '../../shared/components/PasswordRequirementsChecklist';
+import PasswordRequirementsChecklist from '../../shared/components/PasswordRequirementsChecklist';
+import { isPasswordValid } from '../../shared/components/passwordRules';
 
 /**
  * RegisterPage

@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import FestivalDecor from '../../festival/FestivalDecor';
 
 import ShopByProduct from './components/ShopByProduct';
-import ThemeSubGallery, { SUB_GALLERIES } from './components/ThemeSubGallery';
+import ThemeSubGallery from './components/ThemeSubGallery';
+import { SUB_GALLERIES } from './components/subGalleries';
 import UrgencyBanner from './components/UrgencyBanner';
 import BestSellersSection from './components/BestSellersSection';
 import FestiveBundleOffers from './components/FestiveBundleOffers';
