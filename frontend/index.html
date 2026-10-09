@@ -53,27 +53,20 @@
         // Same decision src/preloader/shouldShow.js makes, kept in sync by hand.
         // ?preloader=replay plays it again even though it already ran this session.
         var pv = new URLSearchParams(location.search).get('preloader');
-        var force = pv === 'replay' || pv === 'video' || pv === 'logo' || pv === 'bar';
+        var force = pv === 'replay';
         if (sessionStorage.getItem('wp_preloader_shown_v1') && !force) return;
-        // Festivals with a picture preloader -> the backdrop to start fetching now.
-        // (Diwali's older canvas preloader is switched off; to bring it back add it
-        // here and to PRELOADER_FESTIVALS in src/preloader/shouldShow.js.)
-        // ?preloader=video|logo|bar previews a specific design (it also replays).
+        // Festivals with a video preloader. (Diwali's older canvas preloader is switched off;
+        // to bring it back add it to PRELOADER_FESTIVALS in src/preloader/shouldShow.js and
+        // give it a placeholder here.)
+        // ?preloader=replay plays it again (a preview switch).
+        // The theme video, compressed from the originals (~1 MB each). The first frame is
+        // also the poster, so the hand-over from picture to motion is invisible.
         var PRELOADERS = {
           dussehra: {
-            defaultVariant: 'video',
             hero: '/hero pics/Dussehra-1882x836.webp',
-            variants: {
-              // The theme video, compressed from the originals (~1 MB each). The first frame
-              // is also the poster, so the hand-over from picture to motion is invisible.
-              video: {
-                type: 'video', color: '#7304d1',
-                posterDesktop: '/festivals/dussehra/preloader/poster-desktop-v1.webp', posterMobile: '/festivals/dussehra/preloader/poster-mobile-v1.webp',
-                videoDesktop: '/festivals/dussehra/preloader/theme-desktop-v1.mp4', videoMobile: '/festivals/dussehra/preloader/theme-mobile-v1.mp4'
-              },
-              logo: { color: '#3a0805', desktop: '/festivals/dussehra/preloader/logo-bg-desktop.webp', mobile: '/festivals/dussehra/preloader/logo-bg-mobile.webp', logo: '/festivals/dussehra/preloader/logo.webp' },
-              bar: { color: '#1a0503', desktop: '/festivals/dussehra/preloader/bg-desktop.webp', mobile: '/festivals/dussehra/preloader/bg-mobile.webp', logo: '/festivals/dussehra/preloader/logo.webp' }
-            }
+            color: '#7304d1',
+            posterDesktop: '/festivals/dussehra/preloader/poster-desktop-v1.webp', posterMobile: '/festivals/dussehra/preloader/poster-mobile-v1.webp',
+            videoDesktop: '/festivals/dussehra/preloader/theme-desktop-v1.mp4', videoMobile: '/festivals/dussehra/preloader/theme-mobile-v1.mp4'
           }
         };
         var known = function (s) { return typeof s === 'string' && Object.prototype.hasOwnProperty.call(PRELOADERS, s); };
@@ -106,10 +99,10 @@
         }
         var el = document.getElementById('wp-preboot');
         var cfg = PRELOADERS[festival];
-        var v = cfg.variants[pv] || cfg.variants[cfg.defaultVariant];
+        var v = cfg;
         var landscape = matchMedia('(min-aspect-ratio: 1/1)').matches;
         var preload = function (href, media) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = href; if (media) l.media = media; document.head.appendChild(l); };
-        if (v.type === 'video') {
+        {
           // Build the video here, not in the app: it starts downloading and playing at the
           // very first moment (the app only has to adopt it later). Reduced motion and
           // Save-Data / 2G get the still poster only, with no video download.
@@ -148,11 +141,6 @@
               vid.src = src; begin(); settle();
             }
           }
-        } else {
-          el.style.background = v.color;
-          preload(v.desktop, '(min-aspect-ratio: 1/1)');
-          preload(v.mobile, 'not all and (min-aspect-ratio: 1/1)');
-          preload(v.logo);
         }
         el.style.display = 'block';
         // Hold the page's own scroll-in animations until the preloader lifts, so they

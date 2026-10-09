@@ -12,29 +12,17 @@ const PREVIEW_KEY = 'wp_festival_preview';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 // Festivals that currently show a full-screen preloader. Everything else (and
-// Default) never shows one. Dussehra uses the picture preloader
-// (ImagePreloader.jsx). Diwali's older canvas preloader (DiwaliPreloader.jsx)
-// is kept but switched off: to bring it back, add 'diwali' here AND give it an
+// Default) never shows one. Dussehra plays its theme video (VideoPreloader.jsx).
+// Diwali's older canvas preloader (DiwaliPreloader.jsx) is kept but switched off: to bring it back, add 'diwali' here AND give it an
 // entry in index.html's PRELOADERS (its instant-paint placeholder).
 export const PRELOADER_FESTIVALS = ['dussehra'];
 export const hasPreloader = (slug) => PRELOADER_FESTIVALS.includes(slug);
 
-// Preview switches (index.html carries a hand-kept copy of this logic):
-//   ?preloader=replay  play the default preloader again even though it already played
-//   ?preloader=video   play the theme video preloader (the default) - also replays
-//   ?preloader=logo    play the logo preloader (no bar)         - also replays
-//   ?preloader=bar     play the earlier bar + percentage one    - also replays
-export function preloaderVariant() {
-  try {
-    const v = new URLSearchParams(window.location.search).get('preloader');
-    return v === 'video' || v === 'logo' || v === 'bar' ? v : null;
-  } catch {
-    return null;
-  }
-}
+// `?preloader=replay` plays the preloader again even though it already played this
+// session - handy for previewing it. (index.html carries a hand-kept copy.)
 export function forcePreloader() {
   try {
-    return new URLSearchParams(window.location.search).get('preloader') === 'replay' || preloaderVariant() !== null;
+    return new URLSearchParams(window.location.search).get('preloader') === 'replay';
   } catch {
     return false;
   }

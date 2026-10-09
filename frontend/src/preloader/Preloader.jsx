@@ -1,35 +1,21 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { preloaderDecision, hasPreloader, forcePreloader, preloaderVariant, SHOWN_KEY } from './shouldShow';
+import { preloaderDecision, hasPreloader, forcePreloader, SHOWN_KEY } from './shouldShow';
 import apiRequest from '../services/api';
 import VideoPreloader from './VideoPreloader';
 import './handoff.css';
 
-// The default (video) preloader is tiny and is the first thing a visitor sees, so it
-// ships in the main bundle (a lazy chunk would add a network round trip before it can
-// take over). The other designs and Diwali's older canvas one are their own chunks,
-// only fetched when used.
-const LogoPreloader = lazy(() => import('./LogoPreloader'));
-const ImagePreloader = lazy(() => import('./ImagePreloader'));
+// The video preloader is tiny and is the first thing a visitor sees, so it ships in the
+// main bundle (a lazy chunk would add a network round trip before it can take over).
+// Diwali's older canvas preloader is its own chunk and is switched off.
 const DiwaliPreloader = lazy(() => import('./DiwaliPreloader'));
 
-// Festivals with a full-screen preloader, and its media. Three designs are kept side
-// by side while one is chosen: `video` (the theme video), `logo` (no bar, shine across
-// the letters) and `bar` (loading bar + %). `defaultVariant` is what visitors get;
-// `?preloader=video|logo|bar` previews any. `readyImages` are the homepage banner(s) under the overlay: the
-// preloader waits for them so lifting it never uncovers a half-painted page.
-// Files live in public/festivals/<slug>/preloader/ (backdrops are optimised WebP).
-// index.html has a matching table (PRELOADERS) - keep them in step.
-const FOLDER = '/festivals/dussehra/preloader';
-const PICTURE_PRELOADERS = {
-  dussehra: {
-    defaultVariant: 'video',
-    variants: {
-      video: { Component: VideoPreloader, config: {} },   // its media is built by index.html (see PRELOADERS there)
-      logo: { Component: LogoPreloader, config: { bgDesktop: `${FOLDER}/logo-bg-desktop.webp`, bgMobile: `${FOLDER}/logo-bg-mobile.webp`, logo: `${FOLDER}/logo.webp` } },
-      bar: { Component: ImagePreloader, config: { bgDesktop: `${FOLDER}/bg-desktop.webp`, bgMobile: `${FOLDER}/bg-mobile.webp`, logo: `${FOLDER}/logo.webp` } },
-    },
-    readyImages: ['/hero pics/Dussehra-1882x836.webp'],
-  },
+// Festivals with a video preloader. The video itself (and its poster) is built by
+// index.html's inline script so it starts at the first paint - see PRELOADERS there,
+// and keep the two in step. `readyImages` are the homepage banner(s) under the overlay:
+// the preloader waits for them so lifting it never uncovers a half-painted page.
+// Files live in public/festivals/<slug>/preloader/.
+const VIDEO_PRELOADERS = {
+  dussehra: { readyImages: ['/hero pics/Dussehra-1882x836.webp'] },
 };
 
 // A purely decorative overlay must never be able to take the site down: if its
@@ -98,13 +84,12 @@ export default function Preloader() {
 
   const done = useCallback(() => setFestival(null), []);
 
-  const entry = festival ? PICTURE_PRELOADERS[festival] : null;
-  if (entry) {
-    const { Component, config } = entry.variants[preloaderVariant()] || entry.variants[entry.defaultVariant];
+  const video = festival ? VIDEO_PRELOADERS[festival] : null;
+  if (video) {
     return (
       <PreloaderBoundary onFail={done}>
         <Suspense fallback={null}>
-          <Component config={{ ...config, readyImages: entry.readyImages }} onDone={done} />
+          <VideoPreloader config={video} onDone={done} />
         </Suspense>
       </PreloaderBoundary>
     );

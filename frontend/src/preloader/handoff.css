@@ -1,9 +1,9 @@
-/* Hand-off from any full-screen preloader to the page (shared by ImagePreloader and
-   LogoPreloader). While the overlay dissolves (html.wp-revealing) the page underneath
-   settles into place instead of just being uncovered: the banner eases down from a
-   slightly zoomed-in state and the header drops in. The page's own scroll-in
-   animations are held until this same moment (useScrollTriggers), so they play as
-   the overlay fades rather than finishing unseen behind it. */
+/* Hand-off from the full-screen preloader to the page (used by VideoPreloader). While the
+   overlay dissolves (html.wp-revealing) the page underneath settles into place instead of
+   just being uncovered: the banner eases down from a slightly zoomed-in state and the
+   header drops in. The page's own scroll-in animations are held until this same moment
+   (useScrollTriggers), so they play as the overlay fades rather than finishing unseen
+   behind it. */
 @keyframes wp-hero-settle{from{transform:scale(1.07)}}
 @keyframes wp-header-drop{from{opacity:0;transform:translate3d(0,-10px,0)}}
 @media (prefers-reduced-motion:no-preference){
