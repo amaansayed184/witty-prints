@@ -52,17 +52,21 @@
       try {
         // Same decision src/preloader/shouldShow.js makes, kept in sync by hand.
         // ?preloader=replay plays it again even though it already ran this session.
-        var force = new URLSearchParams(location.search).get('preloader') === 'replay';
+        var pv = new URLSearchParams(location.search).get('preloader');
+        var force = pv === 'replay' || pv === 'logo' || pv === 'bar';
         if (sessionStorage.getItem('wp_preloader_shown_v1') && !force) return;
         // Festivals with a picture preloader -> the backdrop to start fetching now.
         // (Diwali's older canvas preloader is switched off; to bring it back add it
         // here and to PRELOADER_FESTIVALS in src/preloader/shouldShow.js.)
+        // ?preloader=logo|bar previews a specific design (it also replays).
         var PRELOADERS = {
           dussehra: {
-            desktop: '/festivals/dussehra/preloader/bg-desktop.webp',
-            mobile: '/festivals/dussehra/preloader/bg-mobile.webp',
-            logo: '/festivals/dussehra/preloader/logo.webp',
-            hero: '/hero pics/Dussehra-1882x836.webp'
+            defaultVariant: 'logo',
+            hero: '/hero pics/Dussehra-1882x836.webp',
+            variants: {
+              logo: { color: '#3a0805', desktop: '/festivals/dussehra/preloader/logo-bg-desktop.webp', mobile: '/festivals/dussehra/preloader/logo-bg-mobile.webp', logo: '/festivals/dussehra/preloader/logo.webp' },
+              bar: { color: '#1a0503', desktop: '/festivals/dussehra/preloader/bg-desktop.webp', mobile: '/festivals/dussehra/preloader/bg-mobile.webp', logo: '/festivals/dussehra/preloader/logo.webp' }
+            }
           }
         };
         var known = function (s) { return typeof s === 'string' && Object.prototype.hasOwnProperty.call(PRELOADERS, s); };
@@ -94,19 +98,19 @@
           if (!festival) return;
         }
         var el = document.getElementById('wp-preboot');
+        var cfg = PRELOADERS[festival];
+        var v = cfg.variants[pv] || cfg.variants[cfg.defaultVariant];
+        el.style.background = v.color;
         el.style.display = 'block';
         // Hold the page's own scroll-in animations until the preloader lifts, so they
         // play as it dissolves instead of finishing unseen behind it.
         document.documentElement.classList.add('wp-preloading');
-        var pic = document.createElement('link');
-        pic.rel = 'preload';
-        pic.as = 'image';
-        pic.href = matchMedia('(min-aspect-ratio: 1/1)').matches ? PRELOADERS[festival].desktop : PRELOADERS[festival].mobile;
-        document.head.appendChild(pic);
-        var preload = function (href) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = href; document.head.appendChild(l); };
-        preload(PRELOADERS[festival].logo);
+        var preload = function (href, media) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = href; if (media) l.media = media; document.head.appendChild(l); };
+        preload(v.desktop, '(min-aspect-ratio: 1/1)');
+        preload(v.mobile, 'not all and (min-aspect-ratio: 1/1)');
+        preload(v.logo);
         // The homepage banner under the overlay: the preloader waits for it, so fetch it now.
-        if (location.pathname === '/') preload(PRELOADERS[festival].hero);
+        if (location.pathname === '/') preload(cfg.hero);
         // Failsafe: whatever happens to the preloader, never leave the page covered or held.
         setTimeout(function () {
           document.documentElement.classList.remove('wp-preloading');

@@ -17,16 +17,3 @@
 #wp-preloader .wp-tip{position:absolute;left:0;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#f8e6d6;box-shadow:0 0 14px 4px #c67139;will-change:transform}
 #wp-preloader .wp-pct{width:3.5ch;text-align:right;font:600 16px system-ui,sans-serif;color:#fbf5ec;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){#wp-preloader .wp-shine{animation:none;display:none}#wp-preloader .wp-bg{transition:opacity .4s}}
-
-/* ── Hand-off to the page ─────────────────────────────────────────────────
-   While the overlay dissolves (html.wp-revealing) the page underneath settles
-   into place instead of just being uncovered: the banner eases down from a
-   slightly zoomed-in state and the header drops in. The page's own scroll-in
-   animations are held until this same moment (useScrollTriggers), so they play
-   as the overlay fades rather than finishing unseen behind it. */
-@keyframes wp-hero-settle{from{transform:scale(1.07)}}
-@keyframes wp-header-drop{from{opacity:0;transform:translate3d(0,-10px,0)}}
-@media (prefers-reduced-motion:no-preference){
-  html.wp-revealing .hero-reveal img{animation:wp-hero-settle .7s cubic-bezier(.2,.7,.2,1) both}
-  html.wp-revealing header{animation:wp-header-drop .6s cubic-bezier(.2,.7,.2,1) both}
-}

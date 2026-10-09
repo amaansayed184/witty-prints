@@ -1,22 +1,31 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { preloaderDecision, hasPreloader, forcePreloader, SHOWN_KEY } from './shouldShow';
+import { preloaderDecision, hasPreloader, forcePreloader, preloaderVariant, SHOWN_KEY } from './shouldShow';
 import apiRequest from '../services/api';
-import ImagePreloader from './ImagePreloader';
+import LogoPreloader from './LogoPreloader';
+import './handoff.css';
 
-// The picture preloader is tiny and is the first thing a visitor sees, so it ships
-// in the main bundle (a lazy chunk would add a network round trip before the first
-// frame). Diwali's older canvas one is its own chunk and is off.
+// The default (logo) preloader is tiny and is the first thing a visitor sees, so it
+// ships in the main bundle (a lazy chunk would add a network round trip before the
+// first frame). The earlier bar + percentage version and Diwali's older canvas one
+// are their own chunks, only fetched when used.
+const ImagePreloader = lazy(() => import('./ImagePreloader'));
 const DiwaliPreloader = lazy(() => import('./DiwaliPreloader'));
 
-// Festivals that use the picture preloader, and its pictures. `readyImages` are
-// the homepage banner(s) sitting under the overlay: the preloader waits for them
-// so lifting it never uncovers a half-painted page. The files live in
-// public/festivals/<slug>/preloader/ (the backdrops are size-optimised WebP).
-const IMAGE_PRELOADERS = {
+// Festivals with a picture preloader, and its pictures. Two designs are kept side by
+// side while one is chosen: `logo` (no bar, shine across the letters) and `bar`
+// (loading bar + %). `defaultVariant` is what visitors get; `?preloader=logo|bar`
+// previews either. `readyImages` are the homepage banner(s) under the overlay: the
+// preloader waits for them so lifting it never uncovers a half-painted page.
+// Files live in public/festivals/<slug>/preloader/ (backdrops are optimised WebP).
+// index.html has a matching table (PRELOADERS) - keep them in step.
+const FOLDER = '/festivals/dussehra/preloader';
+const PICTURE_PRELOADERS = {
   dussehra: {
-    bgDesktop: '/festivals/dussehra/preloader/bg-desktop.webp',
-    bgMobile: '/festivals/dussehra/preloader/bg-mobile.webp',
-    logo: '/festivals/dussehra/preloader/logo.webp',
+    defaultVariant: 'logo',
+    variants: {
+      logo: { Component: LogoPreloader, config: { bgDesktop: `${FOLDER}/logo-bg-desktop.webp`, bgMobile: `${FOLDER}/logo-bg-mobile.webp`, logo: `${FOLDER}/logo.webp` } },
+      bar: { Component: ImagePreloader, config: { bgDesktop: `${FOLDER}/bg-desktop.webp`, bgMobile: `${FOLDER}/bg-mobile.webp`, logo: `${FOLDER}/logo.webp` } },
+    },
     readyImages: ['/hero pics/Dussehra-1882x836.webp'],
   },
 };
@@ -87,12 +96,13 @@ export default function Preloader() {
 
   const done = useCallback(() => setFestival(null), []);
 
-  const picture = festival ? IMAGE_PRELOADERS[festival] : null;
-  if (picture) {
+  const entry = festival ? PICTURE_PRELOADERS[festival] : null;
+  if (entry) {
+    const { Component, config } = entry.variants[preloaderVariant()] || entry.variants[entry.defaultVariant];
     return (
       <PreloaderBoundary onFail={done}>
         <Suspense fallback={null}>
-          <ImagePreloader config={picture} onDone={done} />
+          <Component config={{ ...config, readyImages: entry.readyImages }} onDone={done} />
         </Suspense>
       </PreloaderBoundary>
     );

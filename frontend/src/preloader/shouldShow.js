@@ -19,12 +19,21 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const PRELOADER_FESTIVALS = ['dussehra'];
 export const hasPreloader = (slug) => PRELOADER_FESTIVALS.includes(slug);
 
-// `?preloader=replay` forces the preloader to play again even though it already
-// played this session - handy for previewing it. (index.html carries a
-// hand-kept copy of this check.)
+// Preview switches (index.html carries a hand-kept copy of this logic):
+//   ?preloader=replay  play the default preloader again even though it already played
+//   ?preloader=logo    play the logo preloader (no bar)         - also replays
+//   ?preloader=bar     play the earlier bar + percentage one    - also replays
+export function preloaderVariant() {
+  try {
+    const v = new URLSearchParams(window.location.search).get('preloader');
+    return v === 'logo' || v === 'bar' ? v : null;
+  } catch {
+    return null;
+  }
+}
 export function forcePreloader() {
   try {
-    return new URLSearchParams(window.location.search).get('preloader') === 'replay';
+    return new URLSearchParams(window.location.search).get('preloader') === 'replay' || preloaderVariant() !== null;
   } catch {
     return false;
   }
