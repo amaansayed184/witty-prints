@@ -66,6 +66,9 @@
             hero: '/hero pics/Dussehra-1882x836.webp',
             color: '#7304d1',
             posterDesktop: '/festivals/dussehra/preloader/poster-desktop-v1.webp', posterMobile: '/festivals/dussehra/preloader/poster-mobile-v1.webp',
+            // Two quality tiers of the same video: full quality (~3.8 MB each, crf 18) for good
+            // connections, and a light one (~1 MB) for slow ones.
+            videoDesktopHq: '/festivals/dussehra/preloader/theme-desktop-hq-v2.mp4', videoMobileHq: '/festivals/dussehra/preloader/theme-mobile-hq-v2.mp4',
             videoDesktop: '/festivals/dussehra/preloader/theme-desktop-v1.mp4', videoMobile: '/festivals/dussehra/preloader/theme-mobile-v1.mp4'
           }
         };
@@ -118,28 +121,57 @@
             vid.disablePictureInPicture = true;
             vid.poster = poster;
             vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:transparent';
-            var src = landscape ? v.videoDesktop : v.videoMobile;
+            var lite = landscape ? v.videoDesktop : v.videoMobile;
+            var hq = landscape ? v.videoDesktopHq : v.videoMobileHq;
             vid.dataset.state = 'loading';
             var begin = function () {
               var p = vid.play();
               if (p && p.then) { p.then(function () { vid.dataset.state = 'playing'; }, function () { vid.dataset.state = 'blocked'; }); }
             };
             el.appendChild(vid);
-            // Download the whole video FIRST, at high priority, then play it from memory.
-            // Streaming it normally lets the page's dozens of images starve it of bandwidth
-            // on a phone connection, and it stalls halfway. The poster covers the (short)
-            // wait, and the video's first seconds are nearly still anyway.
             // The app (src/main.jsx) waits for this to settle before it starts, so the video
             // has the connection to itself and the site then loads behind it while it plays.
             var settle;
             window.__wpVideoReady = new Promise(function (resolve) { settle = resolve; });
-            if (window.fetch && window.URL && URL.createObjectURL) {
-              fetch(src, { priority: 'high' }).then(function (r) { if (!r.ok) throw new Error('video ' + r.status); return r.blob(); })
-                .then(function (b) { vid.src = URL.createObjectURL(b); begin(); settle(); })
-                .catch(function () { vid.src = src; begin(); settle(); });
-            } else {
-              vid.src = src; begin(); settle();
-            }
+            var ready = function (blob, quality) { vid.dataset.quality = quality; vid.src = URL.createObjectURL(blob); begin(); settle(); };
+            var plain = function () { vid.dataset.quality = 'lite'; vid.src = lite; begin(); settle(); };
+            // Download the WHOLE video first, at high priority, then play it from memory:
+            // streaming it lets the page's dozens of images starve it on a phone connection and
+            // it stalls halfway. The poster covers the wait, and the video's first seconds are
+            // nearly still anyway.
+            var fetchLite = function () {
+              fetch(lite, { priority: 'high' }).then(function (r) { if (!r.ok) throw new Error('video ' + r.status); return r.blob(); })
+                .then(function (b) { ready(b, 'lite'); }, plain);
+            };
+            var fetchHq = function () {
+              // Full quality (~3.8 MB). If, 2s in, it is clearly going to take too long (slow
+              // connection), stop and use the light version (~1 MB) instead. Known-slow
+              // connections (2g/3g) go straight to the light version.
+              var ctrl = new AbortController();
+              var got = 0, total = 0, started = Date.now();
+              var checker = setTimeout(function () {
+                var rate = got / ((Date.now() - started) / 1000);
+                if (!total || !rate || total / rate > 5.5) ctrl.abort();
+              }, 2000);
+              fetch(hq, { priority: 'high', signal: ctrl.signal }).then(function (r) {
+                if (!r.ok) throw new Error('video ' + r.status);
+                total = +r.headers.get('content-length') || 0;
+                if (!r.body || !r.body.getReader) return r.blob();
+                var reader = r.body.getReader(), parts = [];
+                var pump = function () {
+                  return reader.read().then(function (d) {
+                    if (d.done) return new Blob(parts, { type: 'video/mp4' });
+                    parts.push(d.value); got += d.value.length; return pump();
+                  });
+                };
+                return pump();
+              }).then(function (b) { clearTimeout(checker); ready(b, 'hq'); },
+                function () { clearTimeout(checker); fetchLite(); });
+            };
+            var et = conn && conn.effectiveType;
+            if (!(window.fetch && window.URL && URL.createObjectURL && window.AbortController)) plain();
+            else if (et === 'slow-2g' || et === '2g' || et === '3g') fetchLite();
+            else fetchHq();
           }
         }
         el.style.display = 'block';
