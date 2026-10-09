@@ -58,7 +58,12 @@
         // (Diwali's older canvas preloader is switched off; to bring it back add it
         // here and to PRELOADER_FESTIVALS in src/preloader/shouldShow.js.)
         var PRELOADERS = {
-          dussehra: { desktop: '/festivals/dussehra/preloader/bg-desktop.webp', mobile: '/festivals/dussehra/preloader/bg-mobile.webp' }
+          dussehra: {
+            desktop: '/festivals/dussehra/preloader/bg-desktop.webp',
+            mobile: '/festivals/dussehra/preloader/bg-mobile.webp',
+            logo: '/festivals/dussehra/preloader/logo.webp',
+            hero: '/hero pics/Dussehra-1882x836.webp'
+          }
         };
         var known = function (s) { return typeof s === 'string' && Object.prototype.hasOwnProperty.call(PRELOADERS, s); };
         var q = new URLSearchParams(location.search).get('festival');
@@ -98,6 +103,10 @@
         pic.as = 'image';
         pic.href = matchMedia('(min-aspect-ratio: 1/1)').matches ? PRELOADERS[festival].desktop : PRELOADERS[festival].mobile;
         document.head.appendChild(pic);
+        var preload = function (href) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = href; document.head.appendChild(l); };
+        preload(PRELOADERS[festival].logo);
+        // The homepage banner under the overlay: the preloader waits for it, so fetch it now.
+        if (location.pathname === '/') preload(PRELOADERS[festival].hero);
         // Failsafe: whatever happens to the preloader, never leave the page covered or held.
         setTimeout(function () {
           document.documentElement.classList.remove('wp-preloading');

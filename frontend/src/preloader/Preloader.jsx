@@ -1,10 +1,11 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { preloaderDecision, hasPreloader, forcePreloader, SHOWN_KEY } from './shouldShow';
 import apiRequest from '../services/api';
+import ImagePreloader from './ImagePreloader';
 
-// Each preloader is its own chunk: only a visitor who is actually about to see
-// one pays for it.
-const ImagePreloader = lazy(() => import('./ImagePreloader'));
+// The picture preloader is tiny and is the first thing a visitor sees, so it ships
+// in the main bundle (a lazy chunk would add a network round trip before the first
+// frame). Diwali's older canvas one is its own chunk and is off.
 const DiwaliPreloader = lazy(() => import('./DiwaliPreloader'));
 
 // Festivals that use the picture preloader, and its pictures. `readyImages` are

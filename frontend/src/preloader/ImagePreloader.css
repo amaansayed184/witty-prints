@@ -2,11 +2,11 @@
    loading bar + percentage. Look and timing follow the supplied design
    (handoff-witty-preloader); the extra rules at the bottom make the hand-off to
    the page smooth. Only transform and opacity are ever animated. */
-#wp-preloader{position:fixed;inset:0;z-index:99999;background:#1a0503;overflow:hidden;opacity:1;transform:scale(1);transition:opacity 1s cubic-bezier(.4,0,.2,1),transform 1.2s cubic-bezier(.4,0,.2,1);will-change:opacity,transform}
+#wp-preloader{position:fixed;inset:0;z-index:99999;background:#1a0503;overflow:hidden;opacity:1;transform:scale(1);transition:opacity .7s cubic-bezier(.4,0,.2,1),transform .8s cubic-bezier(.4,0,.2,1);will-change:opacity,transform}
 #wp-preloader .wp-bg{position:absolute;inset:0;opacity:0;transform:scale(1.02);transition:transform 9s linear,opacity 1s ease;will-change:transform,opacity}
 #wp-preloader .wp-bg img{width:100%;height:100%;object-fit:cover;object-position:40% 50%;display:block}
 #wp-preloader .wp-dim{position:absolute;inset:0;background:rgba(20,4,2,.45)}
-#wp-preloader .wp-ui{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5vh,44px);padding:24px;box-sizing:border-box;opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .6s ease}
+#wp-preloader .wp-ui{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5vh,44px);padding:24px;box-sizing:border-box;opacity:0;transform:translateY(12px);transition:opacity .35s ease,transform .35s ease}
 #wp-preloader .wp-logo{position:relative;overflow:hidden;border-radius:16px}
 #wp-preloader .wp-logo img{display:block;width:clamp(180px,32vw,300px);height:auto;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 10px rgba(255,255,255,.55))}
 #wp-preloader .wp-shine{position:absolute;top:-20%;bottom:-20%;left:0;width:45%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(251,200,140,.9) 50%,rgba(255,255,255,0));transform:translateX(-150%) skewX(-20deg);animation:wpShine 2.2s cubic-bezier(.4,0,.2,1) infinite;pointer-events:none}
@@ -27,6 +27,6 @@
 @keyframes wp-hero-settle{from{transform:scale(1.07)}}
 @keyframes wp-header-drop{from{opacity:0;transform:translate3d(0,-10px,0)}}
 @media (prefers-reduced-motion:no-preference){
-  html.wp-revealing .hero-reveal img{animation:wp-hero-settle 1.2s cubic-bezier(.2,.7,.2,1) both}
-  html.wp-revealing header{animation:wp-header-drop .8s cubic-bezier(.2,.7,.2,1) both}
+  html.wp-revealing .hero-reveal img{animation:wp-hero-settle .7s cubic-bezier(.2,.7,.2,1) both}
+  html.wp-revealing header{animation:wp-header-drop .6s cubic-bezier(.2,.7,.2,1) both}
 }

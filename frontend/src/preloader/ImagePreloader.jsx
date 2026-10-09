@@ -6,18 +6,21 @@ import './ImagePreloader.css';
 // says which pictures to use: { bgDesktop, bgMobile, logo, readyImages }.
 // Mounted by ./Preloader.jsx; `onDone` tells it to unmount.
 //
-// Timing is the design's: at least MIN_S seconds, the bar creeping to 92% until
-// the page has really loaded, then 100%; the UI fades up (0.6s), 450ms later the
-// overlay dissolves and zooms out (1s) and it is removed from the DOM at 1.7s.
-// On top of that, the page is only "released" at the moment the overlay starts
-// dissolving - see releasePage().
+// Timing (tightened from the original design's 3.5s minimum, which kept people
+// waiting on a fast connection): a short MIN_S so the logo and shine are seen and
+// it never flashes, the bar creeping to 92% until the page is really ready (the
+// DOM is up and the homepage banner has decoded - NOT the window "load" event,
+// which also waits for fonts and every other file), then 100%; the UI fades, the
+// overlay dissolves and zooms out, and it is removed at 1.05s. The page is only
+// "released" at the moment the overlay starts dissolving - see releasePage().
 
-const MIN_S = 3.5;          // never finish before this
-const LOADING_CAP = 0.92;   // the bar waits here until the page has loaded
-const MAX_S = 9;            // never trap anyone: stop waiting for the page after this
-const DISSOLVE_AT_MS = 450; // after the bar completes: UI is out, overlay starts to dissolve
-const REMOVE_AT_MS = 1700;
-const SKIP_AFTER_S = 1.2;   // a tap/key may skip, but not by accident in the first moments
+const MIN_S = 2.0;          // never finish before this much 'preloader time' has passed
+const HEAD_START_S = 0.8;   // time the visitor already waited before it appeared counts, up to this much
+const LOADING_CAP = 0.92;   // the bar waits here until the page is ready
+const MAX_S = 6;            // never trap anyone: stop waiting for the page after this
+const DISSOLVE_AT_MS = 250; // after the bar completes: UI is out, overlay starts to dissolve
+const REMOVE_AT_MS = 1050;
+const SKIP_AFTER_S = 0.8;   // a tap/key may skip, but not by accident in the first moments
 const SKIP_FADE_MS = 300;
 
 function markShown() {
@@ -54,21 +57,19 @@ export default function ImagePreloader({ config, onDone }) {
     const timers = new Set();
     const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
     let raf = 0;
-    let T = 0, p = 0, last = performance.now();
+    // The visitor has already been waiting since the page started loading, so part of
+    // that counts - but never so much that the logo and shine are only seen briefly.
+    let T = Math.min(performance.now() / 1000, HEAD_START_S), p = 0, last = performance.now();
     let finished = false;      // the bar has completed (or a skip was requested)
     let released = false;
     let removed = false;
     let trackW = track.clientWidth;
 
-    // ── readiness: the page has loaded, and (on the homepage) the banner that sits
-    //    under this overlay has loaded and decoded, so lifting it never uncovers a
-    //    half-painted page.
-    let pageLoaded = document.readyState === 'complete';
-    let fontsReady = !document.fonts;
+    // ── readiness: the DOM is up, and (on the homepage) the banner that sits under
+    //    this overlay has loaded and decoded, so lifting it never uncovers a
+    //    half-painted page. Deliberately not window "load" / fonts: those wait for
+    //    every image and third-party file and add seconds for no visible benefit.
     let imagesLeft = 0;
-    const onLoad = () => { pageLoaded = true; };
-    if (!pageLoaded) window.addEventListener('load', onLoad, { once: true });
-    document.fonts?.ready.then(() => { fontsReady = true; }, () => { fontsReady = true; });
     if (window.location.pathname === '/') {
       (config.readyImages || []).forEach((src) => {
         imagesLeft += 1;
@@ -78,7 +79,7 @@ export default function ImagePreloader({ config, onDone }) {
         (im.decode ? im.decode() : Promise.resolve()).then(done, done);
       });
     }
-    const isReady = () => pageLoaded && fontsReady && imagesLeft <= 0;
+    const isReady = () => document.readyState !== 'loading' && imagesLeft <= 0;
 
     // ── backdrop: fades in and slowly zooms once the picture is there
     let backdropShown = false;
@@ -172,8 +173,7 @@ export default function ImagePreloader({ config, onDone }) {
     return () => {
       cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
-      window.removeEventListener('load', onLoad);
-      window.removeEventListener('pointerdown', skip);
+        window.removeEventListener('pointerdown', skip);
       window.removeEventListener('keydown', skip);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
