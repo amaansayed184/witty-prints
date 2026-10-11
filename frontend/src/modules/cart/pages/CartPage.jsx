@@ -1,9 +1,12 @@
 import React from 'react';
 import { guardOnline } from '../../shared/store/connectivityStore';
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Plus, Minus, Tag } from 'lucide-react';
+import { X, Plus, Minus } from 'lucide-react';
 import { useNavigationStore } from '../../shared/store/navigationStore';
 import EmptyState from '../../account/components/EmptyState';
+import FestivalSavingsMeter from '../components/FestivalSavingsMeter';
+import BeforeYouCheckOut from '../components/BeforeYouCheckOut';
+import { festivalProgress } from '../festivalTiers';
 
 export default function CartPage() {
   const { cartItems, updateQty, removeItem, isLoggedIn, setLoginDrawerOpen } = useNavigationStore();
@@ -12,26 +15,8 @@ export default function CartPage() {
   // Subtotal calculations
   const subtotal = cartItems.reduce((sum, item) => sum + ((item.salePrice ?? item.price) * item.quantity), 0);
 
-  // Festival Savings Logic — every branch below assigns both before use
-  let festivalSavings;
-  let nextTierMessage;
-
-  if (subtotal >= 2396) {
-    festivalSavings = 300;
-    nextTierMessage = '🎉 Maximum savings of ₹300 unlocked!';
-  } else if (subtotal >= 1797) {
-    festivalSavings = 200;
-    const diff = 2396 - subtotal;
-    nextTierMessage = `Add ₹${diff.toFixed(2)} more to get ₹300 OFF!`;
-  } else if (subtotal >= 1198) {
-    festivalSavings = 100;
-    const diff = 1797 - subtotal;
-    nextTierMessage = `Add ₹${diff.toFixed(2)} more to get ₹200 OFF!`;
-  } else {
-    festivalSavings = 0;
-    const diff = 1198 - subtotal;
-    nextTierMessage = `Add ₹${diff.toFixed(2)} more to get ₹100 OFF!`;
-  }
+  // Festival Savings (tiers shared with the savings card and the suggestions row)
+  const { saving: festivalSavings } = festivalProgress(subtotal);
 
   const handleCheckout = () => {
     if (!guardOnline('Please connect to the internet to continue to checkout.')) return;
@@ -78,7 +63,11 @@ export default function CartPage() {
           {/* ────────────────────────────────────────────────────
               LEFT COLUMN: Product Table / Cards
           ──────────────────────────────────────────────────── */}
-          <div className="w-full lg:flex-1">
+          {/* min-w-0: lets this column shrink, so the suggestions row scrolls inside it instead of widening it */}
+          <div className="w-full lg:flex-1 min-w-0">
+            {/* Phones/tablets: the savings card leads the page (on desktop it sits in the sidebar) */}
+            <FestivalSavingsMeter subtotal={subtotal} className="lg:hidden mb-5" />
+
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto border border-gray-200 rounded-[6px] mb-6">
               <table className="w-full text-left border-collapse">
@@ -243,31 +232,17 @@ export default function CartPage() {
                 </div>
               ); })}
             </div>
+
+            {/* Different styles to add before paying */}
+            <BeforeYouCheckOut cartItems={cartItems} subtotal={subtotal} />
           </div>
 
           {/* ────────────────────────────────────────────────────
               RIGHT COLUMN: Cart Totals Sidebar
           ──────────────────────────────────────────────────── */}
           <div className="w-full lg:w-[360px] flex flex-col gap-5">
-            {/* Festival Savings Card */}
-            <div className="border border-yellow-200 bg-yellow-50/50 rounded-[6px] p-5">
-              <h3 className="text-sm font-bold text-yellow-800 uppercase tracking-wide mb-3 flex items-center gap-1.5">
-                <Tag className="w-4 h-4 text-yellow-700" />
-                <span>Festival Savings</span>
-              </h3>
-              
-              <ul className="text-xs text-yellow-800 font-medium space-y-1.5 list-disc pl-4 mb-4">
-                <li>Shop for ₹1198 &amp; Get ₹100 OFF</li>
-                <li>Shop for ₹1797 &amp; Get ₹200 OFF</li>
-                <li>Shop for ₹2396 &amp; Get ₹300 OFF</li>
-              </ul>
-
-              <div className="border-t border-yellow-200/60 pt-3">
-                <p className="text-xs font-bold text-yellow-950">
-                  {nextTierMessage}
-                </p>
-              </div>
-            </div>
+            {/* Festival Savings (desktop; phones see it at the top of the page) */}
+            <FestivalSavingsMeter subtotal={subtotal} className="hidden lg:block" />
 
             {/* Cart Totals Box */}
             <div className="border border-gray-200 rounded-[6px] p-6 bg-gray-50/30">

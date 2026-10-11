@@ -1,0 +1,33 @@
+/* Festival savings card: the progress fill grows with a transform (compositor-only),
+   the next milestone pulses, and a soft sheen crosses the card. All motion is
+   skipped for visitors who asked their device for less motion. */
+.fsm-fill {
+  transform-origin: left center;
+  transition: transform 0.8s cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+.fsm-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+.fsm-pulse {
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 2px solid #f59e0b;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fsm-shine { animation: fsm-sheen 5.5s ease-in-out 1.2s infinite; }
+  .fsm-pulse { animation: fsm-ping 1.8s ease-out infinite; }
+  @keyframes fsm-sheen {
+    0% { transform: translateX(-120%); }
+    40%, 100% { transform: translateX(120%); }
+  }
+  @keyframes fsm-ping {
+    0% { transform: scale(0.85); opacity: 0.9; }
+    80%, 100% { transform: scale(1.5); opacity: 0; }
+  }
+}
