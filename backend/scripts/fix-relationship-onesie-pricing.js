@@ -1,6 +1,6 @@
 /**
  * fix-relationship-onesie-pricing.js
- * RELATIONSHIP-ONESIE products: regular price 1000, sale price 825.
+ * RELATIONSHIP-ONESIE products: regular price 900, sale price 675.
  * Writes a JSON backup of the touched items to scripts/backups/ first.
  * Run: node scripts/fix-relationship-onesie-pricing.js
  */
