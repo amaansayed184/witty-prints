@@ -38,7 +38,7 @@ const FESTIVAL_META = {
   },
   bakrid: {
     heading: 'Bakra Eid Baby Outfits Shop By Product',
-    bannerImage: '/shop by product/bakra eid.png',
+    bannerImage: '/shop by product/bakra-eid-v2.webp',
     productLabel: 'Bakra Eid Outfits',
     stockCount: 21,
   },
