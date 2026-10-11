@@ -350,9 +350,14 @@ export const useNavigationStore = create((set, get) => ({
     if (get().isLoggedIn) syncCartWithAPI({ type: 'update', itemId: id, quantity: 0 });
   },
 
+  // Going below 1 removes the line (the minus button on a single item).
   updateQty: (id, quantity) => {
+    if (quantity < 1) {
+      get().removeItem(id);
+      return;
+    }
     const newCartItems = get().cartItems.map(item =>
-      item.id === id ? { ...item, quantity: Math.max(1, quantity) } : item
+      item.id === id ? { ...item, quantity } : item
     );
     safeSetItem('witty_cart_items', newCartItems);
     set({ cartItems: newCartItems });
