@@ -159,7 +159,7 @@ function mapProductDetails(p) {
 
   // Extract flat sizes list (from product fields or variants)
   const sizesSet = new Set();
-  const defaultSizes = ['0-3 Months', '3-6 Months', '6-12 Months', '12-18 Months'];
+  const defaultSizes = ['0-3 Months', '3-6 Months', '6-9 Months', '9-12 Months', '12-18 Months'];
   if (p.variants && Array.isArray(p.variants)) {
     p.variants.forEach(v => {
       if (v.sizes && Array.isArray(v.sizes)) {
@@ -167,6 +167,7 @@ function mapProductDetails(p) {
       }
     });
   }
+  if (sizesSet.size === 0 && Array.isArray(p.sizes)) p.sizes.forEach(s => sizesSet.add(s));
   const sizes = sizesSet.size > 0 ? Array.from(sizesSet) : defaultSizes;
 
   return {
