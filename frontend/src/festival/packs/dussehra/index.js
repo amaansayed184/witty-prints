@@ -25,7 +25,7 @@ export default {
   // No `logo`: the brand's own W mark stays as-is in every festival (see Logo.jsx).
   // While live, the homepage hero freezes on this banner instead of rotating,
   // and clicking it goes straight to the Dussehra collection.
-  heroImage: '/hero pics/Dussehra-1882x836.webp',
+  heroImage: '/hero pics/Dussehra-1881x836-v2.webp',
   heroLink: '/categories/dussehra',
   // Replaces the "Celebrate Every Month" banner in the homepage's monthly
   // campaign section - Default keeps its own image untouched. (Rename the file

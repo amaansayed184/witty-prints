@@ -15,7 +15,7 @@ const DiwaliPreloader = lazy(() => import('./DiwaliPreloader'));
 // the preloader waits for them so lifting it never uncovers a half-painted page.
 // Files live in public/festivals/<slug>/preloader/.
 const VIDEO_PRELOADERS = {
-  dussehra: { readyImages: ['/hero pics/Dussehra-1882x836.webp'] },
+  dussehra: { readyImages: ['/hero pics/Dussehra-1881x836-v2.webp'] },
 };
 
 // A purely decorative overlay must never be able to take the site down: if its
