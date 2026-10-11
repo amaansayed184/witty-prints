@@ -80,7 +80,7 @@ export default function BeforeYouCheckOut({ cartItems, subtotal }) {
       <div className="flex items-end justify-between gap-3 mb-3">
         <div className="min-w-0">
           <h2 id="byco-title" className="font-display font-bold text-xl sm:text-2xl text-brand-900 leading-tight flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />
+            <Sparkles className="w-5 h-5 text-brand-500 shrink-0" />
             Before You Check Out…
           </h2>
           <p className="text-sm text-gray-500 mt-0.5">

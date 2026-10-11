@@ -16,7 +16,7 @@
   position: absolute;
   inset: -5px;
   border-radius: 9999px;
-  border: 2px solid #f59e0b;
+  border: 2px solid var(--color-brand-500);
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
