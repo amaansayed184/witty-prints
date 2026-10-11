@@ -71,8 +71,8 @@ export default function ContactFAQ() {
             {/* Phone */}
             <div className="flex items-start gap-3 mb-4">
               <Phone className="w-4 h-4 text-zinc-500 mt-0.5 shrink-0" />
-              <a href="tel:+917995441515" className="font-sans text-[14px] text-zinc-700 hover:text-zinc-900 transition-colors">
-                +91 799 544 1515
+              <a href="tel:+918340040018" className="font-sans text-[14px] text-zinc-700 hover:text-zinc-900 transition-colors">
+                +91 8340040018
               </a>
             </div>
 
@@ -97,7 +97,7 @@ export default function ContactFAQ() {
             <div className="w-full rounded-[10px] overflow-hidden border border-zinc-200">
               <iframe
                 title="Witty Hubs Location"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3807.0245498395434!2d78.46669007507485!3d17.372427083568744!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bcb9798a7b2d4f5%3A0x6d94c8c5ec3e9c83!2sWitty%20Hubs%20Print%20%26%20Studio!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
+                src="https://maps.google.com/maps?q=17.372427,78.466690&z=16&output=embed"
                 width="100%"
                 height="205"
                 style={{ border: 0 }}
