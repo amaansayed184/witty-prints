@@ -44,7 +44,7 @@ const FESTIVAL_META = {
   },
   ramadan: {
     heading: 'Ramadan Eid Baby Outfits Shop By Product',
-    bannerImage: '/shop by product/ramdan eid.png',
+    bannerImage: '/shop by product/ramadan-eid-v2.webp',
     productLabel: 'Ramadan Eid Outfits',
     stockCount: 19,
   },
