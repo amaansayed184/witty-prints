@@ -6,8 +6,7 @@ import { Offers, Divider, Footer, FooterSide, Gallery, Sticky, Side, CampaignCor
 
 // The Dussehra theme pack: Ram's bow and arrow, Ravan's ten heads (in the
 // preloader), temple skylines, marigold torans and saffron pennants, in a
-// kumkum-maroon / brick / saffron palette applied site-wide (see
-// dussehra.css). `slots` are the decoration points pages ask for via
+// saffron / marigold decor; the site's own colours are left as they are. `slots` are the decoration points pages ask for via
 // <FestivalDecor slot="..."/>; the homepage hero needs no slot because the
 // supplied banner already carries its own garlands and diyas.
 export default {
@@ -33,14 +32,13 @@ export default {
   // when replacing it: browsers cache images by URL for up to 30 days.)
   celebrateImage: '/festivals/dussehra/celebrate-this-dussehra-v2.webp',
   celebrateAlt: 'Celebrate This Dussehra - Customize Now',
-  // Colours for that section's right-hand promo panel (see MonthlyCampaign).
+  // Colours for that section's right-hand promo panel: the site's normal ones.
   campaign: {
-    panel: '#FFF0DA',
-    ring: '#E0A04A',
-    eyebrow: '#9E3521',
-    heading: 'linear-gradient(90deg, #8F2713, #D9611A)',
+    panel: '#FAF6F0',
+    ring: '#E4DCF0',
+    eyebrow: '#5E4DA1',
+    heading: 'linear-gradient(90deg, #18181B, #18181B)',
   },
-  // Mobile browser chrome (address bar) colour while the festival is live.
-  themeColor: '#811406',
+  // No themeColor: the mobile browser bar keeps the site's own colour.
   badgeFor: (product, festival) => (product && product.festival === festival ? 'DUSSEHRA SPECIAL' : null),
 };
