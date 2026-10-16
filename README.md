@@ -1,5 +1,7 @@
 # 🎁 Witty Prints — Personalized Festival Apparel Platform
 
+> **Handover note (16 Oct 2026):** this document was last updated before the festival theme system, video preloader, cart redesign and October security fixes. Read [HANDOVER.md](HANDOVER.md) section 5 for what changed since.
+
 **A full-stack, serverless e-commerce platform for a custom-print baby & kids clothing brand — React 19 on the frontend, AWS Lambda + DynamoDB + Cognito on the backend, deployed entirely through CDK. Live in production, handling real customers and real payments.**
 
 ### 🌐 **[festival.wittyprints.in](https://festival.wittyprints.in) — live now**

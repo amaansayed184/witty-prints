@@ -18,6 +18,8 @@ The original client proposal (`Witty_Prints_Ecommerce_Proposal_Requirements_Fina
 
 ## Read these before making changes
 
+**Start with [HANDOVER.md](HANDOVER.md)** (written 16 Oct 2026 at the end of the internship): what is live, recent changes, open items. The festival theme system is documented in [docs/FESTIVAL_THEMES.md](docs/FESTIVAL_THEMES.md).
+
 A full audit was done 2026-07-25. Start here, not with `CHECKLIST.md`/`IMPLEMENTATION_PLAN.md` — those two docs contain self-reported claims that don't match the deployed code in places (documented in [ARCHITECTURE.md](ARCHITECTURE.md) §3).
 
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — current completed/partial/missing features, tech debt, bugs, performance issues

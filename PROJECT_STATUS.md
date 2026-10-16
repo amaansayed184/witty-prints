@@ -1,5 +1,7 @@
 # Project Status — Witty Prints
 
+> **Handover note (16 Oct 2026):** this document was last updated before the festival theme system, video preloader, cart redesign and October security fixes. Read [HANDOVER.md](HANDOVER.md) section 5 for what changed since.
+
 **Generated:** 2026-07-25, by direct inspection of the current codebase (not from CHECKLIST.md's or IMPLEMENTATION_PLAN.md's self-reported claims, which are known to overstate completion in places — see historical audit docs: [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [ADMIN_PANEL.md](ADMIN_PANEL.md), [DATABASE.md](DATABASE.md), [PIPELINE.md](PIPELINE.md)). This document supersedes the previous `PROJECT_STATUS.md` — that version predates a week of security fixes (tracked in [SPRINT_STATUS.md](SPRINT_STATUS.md)) that materially changed the answer to "is the API protected," so it was no longer accurate and has been replaced rather than patched.
 
 **Scope note:** this is a reset checkpoint per explicit instruction. Product catalog / data-migration work is intentionally excluded from "current problems to fix now" — see §5. Everything below describes the *application*, not the *catalog data*.

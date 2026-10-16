@@ -1,5 +1,7 @@
 # Architecture — Witty Prints
 
+> **Handover note (16 Oct 2026):** this document was last updated before the festival theme system, video preloader, cart redesign and October security fixes. Read [HANDOVER.md](HANDOVER.md) section 5 for what changed since.
+
 **Originally audited 2026-07-25; rewritten 2026-08-05** to describe the codebase as it actually stands today. The original audit's biggest finding — three parallel backend implementations and two competing CDK stacks, with nothing marking which was live — is now historical: all dead code was deleted during the MVP sprint (2026-07-25/26, see [CLAUDE.md](CLAUDE.md) "The one thing you must not forget" and [PROJECT_STATUS.md](PROJECT_STATUS.md) §3 Problem 8), confirmed via directory listing for this rewrite — `backend/src/` contains only `lambda/` and `data/`, `infrastructure/lib/` contains only `witty-prints-stack.ts`, `frontend/src/services/` contains only `api.js`. **There is exactly one of each thing now.** If a future session finds itself wondering "is this the live path," the answer is yes by default — re-verify via CDK/entry-point tracing only if that stops being true.
 
 ## 1. High-level shape

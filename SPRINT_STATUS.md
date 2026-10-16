@@ -1,5 +1,7 @@
 # Sprint Status — 10-Day Production MVP
 
+> **Handover note (16 Oct 2026):** this document was last updated before the festival theme system, video preloader, cart redesign and October security fixes. Read [HANDOVER.md](HANDOVER.md) section 5 for what changed since.
+
 **Last updated 2026-07-29:** correcting a stale entry. The section below ("P.1/P.3 — paused, not abandoned") was accurate when written but was never updated after the catalog migration actually ran later the same day (2026-07-26, afternoon/evening). This file and `PROJECT_STATUS.md` both still said "paused" for three days after the work was done — caught only when a fresh session verified live DynamoDB state directly instead of trusting these docs. Corrected entry follows; the original paused-state writeup is kept below for historical record of what was found, since that diagnosis was real and useful.
 
 ## Overall completion: catalog migration + all identified app/admin bugs done, real Razorpay payment round-trip proven live 2026-08-07. Only CloudFront (A.8, external AWS Support ticket) remains as a blocker.

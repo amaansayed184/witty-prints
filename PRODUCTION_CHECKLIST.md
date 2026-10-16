@@ -1,5 +1,7 @@
 # Production Checklist
 
+> **Handover note (16 Oct 2026):** this document was last updated before the festival theme system, video preloader, cart redesign and October security fixes. Read [HANDOVER.md](HANDOVER.md) section 5 for what changed since.
+
 This is the go/no-go gate for launch — the definition of "done" for [ROADMAP_MVP.md](ROADMAP_MVP.md). Run through it as task D.4, and again on Day 10 before the final decision. Every item should be checked against the real deployed environment, not local dev.
 
 **Updated 2026-08-07** against evidence in [SPRINT_STATUS.md](SPRINT_STATUS.md), [PROJECT_STATUS.md](PROJECT_STATUS.md), and [SECURITY.md](SECURITY.md) — items are checked only where a specific live verification is on record (cited inline), not just because related code shipped. Genuinely unverified or blocked items stay unchecked. **Note on trust**: a same-day commit on 2026-08-07 claimed CloudFront was "verified live" when it wasn't (the actual `cdk deploy` was never run) — always re-verify against live AWS state directly, not against what a commit message or this doc claims, before treating an item as done.
