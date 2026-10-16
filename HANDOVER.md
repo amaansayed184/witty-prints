@@ -79,7 +79,7 @@ cd backend && npm install && npm test          # unit tests
 | Replace the Dussehra hero banner | add the new file to `frontend/public/hero pics/` with a new name, then update `heroImage` in `frontend/src/festival/packs/dussehra/index.js` **and** the hero path in `frontend/index.html` (`PRELOADERS`) and `frontend/src/preloader/Preloader.jsx` |
 | Replace a category banner (Bakra Eid, Ramadan Eid, Navratri ...) | new file in `frontend/public/shop by product/`, update `bannerImage` in `FESTIVAL_META` in `frontend/src/modules/productListing/ProductListingPage.jsx` |
 | Change prices for a product group | Edit products in the admin panel. For a whole group, copy `backend/scripts/fix-relationship-onesie-pricing.js`, which backs up to `backend/scripts/backups/` first, then updates the parent (`basePrice`/`salePrice`) and every variant (`regularPrice`/`salePrice`). |
-| Product sizes | stored per product in the DB (`sizes`); fallback list in `frontend/src/services/product.service.js` (`0-3`, `3-6`, `6-9`, `9-12`, `12-18 Months`) |
+| Product sizes | The product page shows the list in `frontend/src/services/product.service.js` (`defaultSizes`: `0-3`, `3-6`, `6-9`, `9-12`, `12-18 Months`). Change it there. The DB also stores `sizes` per product, but the product-detail API does not return that field today, so editing it in the DB changes nothing on the site (see open items). |
 | Contact number / map / address | `frontend/src/modules/home/components/ContactFAQ/ContactFAQ.jsx`, `frontend/src/shared/navigation/Footer.jsx`, policy pages in `frontend/src/modules/shared/components/` |
 | Topbar announcement | `frontend/src/shared/navigation/TopBar.jsx` |
 | Bulk product upload | admin "Upload" page (CSV; a sample CSV is downloadable there) |
@@ -111,6 +111,7 @@ Everything below is live and in git history.
 - [ ] Owner to confirm order `ORD-178836781462` (COD, marked paid, no Razorpay id) was an admin action.
 - [ ] Create an AWS billing budget with email alerts (there is none).
 - [ ] Rotate or remove the AWS access keys used on the intern's laptop (profile `wittyhub-main`).
+- [ ] Reset the password of the `admin@wittyprints.in` admin account (it was set and reset by the intern during the sprint), and remove the intern's own admin account.
 - [ ] Medium/low items listed in SECURITY.md: email escaping, price-0 products, coupon race, checkout-verify state guard, WAF, security headers, `npm audit`.
 - [ ] Before taking real payments: run the go-live checklist at the bottom of SECURITY.md (Razorpay mock flag off, live keys).
 
@@ -131,6 +132,7 @@ Spam URLs from the old WordPress site under `festival.wittyprints.in` showed up 
 
 ### Product / content
 - [ ] Tag products with `festival: 'dussehra'` (and `'diwali'` for Diwali). Today none are tagged, so the hero link and badges show nothing.
+- [ ] If product sizes should come from the database, add `sizes` to the product-detail response in `backend/src/lambda/api.js`; until then the frontend list is what customers see.
 - [ ] Topbar still says "Pre book by 15th Oct for Diwali Delivery" (`TopBar.jsx`).
 - [ ] Bakra Eid banner says "Witty Hubs Print & Studio"; the site brand is "Witty Prints". Check this is intended.
 - [ ] Wallet, gift cards, referrals: deferred on purpose (ROADMAP_POST_LAUNCH.md).
@@ -139,7 +141,14 @@ Spam URLs from the old WordPress site under `festival.wittyprints.in` showed up 
 
 - [ ] Transfer the GitHub repo `amaansayed184/witty-prints` to the company's GitHub account (Settings, Transfer). Or use the git bundle in the handover package, which has the full history and tags.
 - [ ] Remove the intern's access: the AWS IAM user and keys, the admin panel account, and Hostinger.
-- [ ] Hand over the logins for Hostinger (DNS), Google Search Console, Razorpay and the Gmail account used for AWS. Do this in person or through a password manager, never in a document.
+- [ ] **Move account ownership to a company email.** Any of these registered to the intern's personal email must have its owner or contact email changed **before** the intern leaves:
+  - the AWS root account
+  - Hostinger (DNS)
+  - Google Search Console
+  - Razorpay
+  - GitHub
+
+  Personal email logins are never handed over. Share company account passwords in person or through a password manager, never in a document.
 - [ ] Source material not in git (company copies):
   - `content/`: raw product images by festival, already uploaded to S3.
   - `D:\Witty Hubs Festival Videos` and `D:\preloader\`: original theme videos.
