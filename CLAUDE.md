@@ -24,7 +24,7 @@ A full audit was done 2026-07-25. Start here, not with `CHECKLIST.md`/`IMPLEMENT
 
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — current completed/partial/missing features, tech debt, bugs, performance issues
 - [ARCHITECTURE.md](ARCHITECTURE.md) — **read this first if you're about to touch `backend/` or `infrastructure/`**
-- [SECURITY.md](SECURITY.md) — **the deployed API currently has no working auth and payments can be forged; do not treat this as production-ready**
+- [SECURITY.md](SECURITY.md) — security audit history; auth and admin checks are fixed, but read the 2026-10-08 section for the still-open items and the go-live checklist before taking real payments
 - [DATABASE.md](DATABASE.md) — DynamoDB schema as actually deployed
 - [PIPELINE.md](PIPELINE.md) — product CSV import, three unfinished parallel paths
 - [ADMIN_PANEL.md](ADMIN_PANEL.md) — admin module status
